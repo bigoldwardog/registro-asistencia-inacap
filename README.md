@@ -1,5 +1,13 @@
 # Sistema de registro de asistencia
 
+Aplicación web Django para anfitriones, asistentes y administración. Los asistentes se registran mediante un QR y firman desde su propio dispositivo. Los registros de cada actividad se pueden consultar y exportar. Las capturas de la interfaz están en la galería.
+
+**Acceso directo al sistema:** https://registro-asistencia-inacap.vercel.app/ingresar/
+
+La galería conserva las capturas de la primera versión y muestra la interfaz actual con Roboto, el logo de INACAP y las vistas de sesiones en curso y búsqueda. La demo interactiva usa datos ficticios.
+
+# Sistema de registro de asistencia
+
 Aplicación web Django para anfitriones, asistentes y administración. Los asistentes se registran mediante un QR y firman desde su propio dispositivo. Los registros de cada actividad se pueden consultar y exportar. Las capturas de la interfaz están en [la galería](docs/capturas/GALERIA.html).
 
 La galería conserva las capturas de la primera versión y muestra la interfaz actual con Roboto, el logo de INACAP y las vistas de sesiones en curso y búsqueda. La [demo interactiva](docs/propuesta-asistencia/index.html) usa datos ficticios.
