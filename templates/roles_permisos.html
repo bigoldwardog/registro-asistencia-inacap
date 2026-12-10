@@ -7,7 +7,7 @@
     <title>Roles y permisos</title>
     <link rel="stylesheet" href="{% static 'css/administrador.css' %}">
     <link rel="stylesheet" href="{% static 'css/perfil.css' %}">
-    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=salida-unificada-1">
+    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=iconos-todos-niveles-2">
     <script src="{% static 'js/roles.js' %}?v=subseccion-activa-1" defer></script>
 </head>
 <body class="admin-shell">
@@ -19,13 +19,13 @@
 </header>
 <div class="admin-layout">
     <nav class="admin-sidebar" aria-label="Navegación principal">
-        <a href="{% url 'administrador' %}">Panel administración</a>
-        <a href="{% url 'anfitrion' %}">Panel anfitrión</a>
-        <a role="link" aria-current="page" aria-disabled="true" tabindex="-1">Roles y permisos</a>
+        <a href="{% url 'administrador' %}" class="sidebar-main-link">{% include "icono_navegacion.html" with nombre="administracion" %}<span>Panel administración</span></a>
+        <a href="{% url 'anfitrion' %}" class="sidebar-main-link">{% include "icono_navegacion.html" with nombre="anfitrion" %}<span>Panel anfitrión</span></a>
+        <a role="link" aria-current="page" aria-disabled="true" tabindex="-1" class="sidebar-main-link">{% include "icono_navegacion.html" with nombre="roles" %}<span>Roles y permisos</span></a>
         <ul class="admin-subnav" aria-label="Secciones de roles y permisos">
-            <li><button type="button" data-roles-seccion="configuracion" aria-controls="roles-configuracion">Configuración</button></li>
-            <li><button type="button" data-roles-seccion="crear" aria-controls="roles-crear">Crear cuenta</button></li>
-            <li><button type="button" data-roles-seccion="usuarios" aria-controls="roles-usuarios">Usuarios registrados</button></li>
+            <li><button type="button" data-roles-seccion="configuracion" aria-controls="roles-configuracion" class="sidebar-sub-link">{% include "icono_navegacion.html" with nombre="configuracion" %}<span>Configuración</span></button></li>
+            <li><button type="button" data-roles-seccion="crear" aria-controls="roles-crear" class="sidebar-sub-link">{% include "icono_navegacion.html" with nombre="crear_cuenta" %}<span>Crear cuenta</span></button></li>
+            <li><button type="button" data-roles-seccion="usuarios" aria-controls="roles-usuarios" class="sidebar-sub-link">{% include "icono_navegacion.html" with nombre="usuarios" %}<span>Usuarios registrados</span></button></li>
         </ul>
     </nav>
     <main class="container">

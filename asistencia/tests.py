@@ -716,3 +716,74 @@ class SistemaTests(TransactionTestCase):
             respuesta = self.client.get('/configuracion-inicial/',REMOTE_ADDR='127.0.0.1')
         self.assertEqual(respuesta.status_code,302)
         self.assertEqual(respuesta.url,'/ingresar/')
+
+
+    def test_subsesiones_orden_firmas_lista_compartida_y_exportaciones(self):
+        from .models import SubSesion
+        s=self.crear('Registro de asistencia')
+        base=f'/api/sesiones/{s.pk}/subsesiones/'
+        ids=[]
+        for nombre in ['Primera charla','Segunda charla']:
+            r=self.h.post(base,{'nombre':nombre},content_type='application/json')
+            self.assertEqual(r.status_code,201,r.content);ids.append(r.json()['id'])
+        self.assertEqual(self.o.post(base,{'nombre':'Ajena'},content_type='application/json').status_code,403)
+        firma={'anfitrion_id':self.other.pk,'rut':'22222222-2','firma':self.png}
+        self.assertEqual(self.h.post(base+f'{ids[1]}/iniciar/',firma,content_type='application/json').status_code,409)
+        registro,_=self.registrar(s);self.assertEqual(registro.status_code,201)
+        self.firmar(registro.json()['asistencia_id'])
+        for identificador in ids:
+            url=base+f'{identificador}/'
+            self.assertEqual(self.h.post(url+'iniciar/',firma,content_type='application/json').status_code,200)
+            self.assertEqual(self.h.post(url+'iniciar/',firma,content_type='application/json').status_code,409)
+            self.assertEqual(self.h.delete(url).status_code,409)
+            self.assertEqual(self.h.post(f'/api/sesiones/{s.pk}/cerrar/').status_code,409)
+            self.assertEqual(self.h.post(url+'cerrar/').status_code,200)
+            self.assertEqual(self.h.post(url+'cerrar/').status_code,200)
+        self.assertEqual(s.asistencias_set.count(),1)
+        self.assertEqual(SubSesion.objects.filter(sesion=s).count(),2)
+        self.other.nombre='Nombre modificado';self.other.save(update_fields=['nombre'])
+        from .subsesiones import lista
+        datos=lista(s);self.assertEqual(datos[0]['anfitrion'],'Otro anfitrión')
+        self.assertNotIn('firma',datos[0]);self.assertNotIn('rut',datos[0])
+        for formato in ['pdf','xlsx']:
+            r=self.h.get(f'/api/sesiones/exportar/{formato}/',{'sesiones':s.pk})
+            self.assertEqual(r.status_code,200,r.content[:300])
+            if formato=='xlsx':
+                libro=load_workbook(io.BytesIO(r.content))
+                hoja=libro['Subsesiones '+str(s.pk)]
+                valores=[c.value for row in hoja for c in row]
+                self.assertIn('Primera charla',valores);self.assertEqual(len(hoja._images),2)
+            else:self.assertTrue(r.content.startswith(b'%PDF'))
+        self.assertEqual(self.h.post(f'/api/sesiones/{s.pk}/cerrar/').status_code,200)
+        self.assertEqual(self.h.post(base,{'nombre':'Tardía'},content_type='application/json').status_code,409)
+
+    def test_subsesiones_validacion_programadas_y_edicion(self):
+        from .subsesiones import validar_creacion
+        for datos in [{'contempla_subsesiones':True}, {'contempla_subsesiones':False,'subsesiones':[{'nombre':'Una'}]}, {'contempla_subsesiones':True,'subsesiones':[{'nombre':''}]}]:
+            with self.assertRaises(ErrorFormulario):validar_creacion(datos,self.sede.pk,self.area.pk)
+        s=self.crear();base=f'/api/sesiones/{s.pk}/subsesiones/'
+        r=self.h.post(base,{'nombre':'Inicial'},content_type='application/json');self.assertEqual(r.status_code,201)
+        url=base+str(r.json()['id'])+'/'
+        self.assertEqual(self.h.patch(url,{'nombre':'Corregida'},content_type='application/json').status_code,200)
+        self.assertEqual(self.h.post(url+'iniciar/',{'anfitrion_id':self.host.pk,'rut':'11111111-1'},content_type='application/json').status_code,400)
+        self.assertEqual(self.h.delete(url).status_code,200)
+        s.programacion.refresh_from_db();self.assertFalse(s.programacion.contempla_subsesiones)
+
+
+    def test_creacion_con_subsesiones_es_atomica_y_no_inicia_asistencia(self):
+        plantilla=PlantillasSesion.objects.get(nombre='Registro de asistencia')
+        datos={'nombre':'Jornada con charlas','plantilla_id':plantilla.pk,'fecha_programada':'2026-12-20T10:00','campos':{},'contempla_subsesiones':True,'subsesiones':[{'nombre':'Charla uno'},{'nombre':'Charla dos','anfitrion_previsto_id':self.other.pk}]}
+        for c in plantilla.camposplantilla_set.all():
+            datos['campos'][c.nombre]={'fecha':'2026-12-20','hora':'10:00','email':'test@example.com','numero':'1'}.get(c.tipo,'Dato de prueba')
+        antes=Sesiones.objects.count()
+        invalido=dict(datos,subsesiones=[{'nombre':''}])
+        self.assertEqual(self.h.post('/api/sesiones/crear/',invalido,content_type='application/json').status_code,400)
+        self.assertEqual(Sesiones.objects.count(),antes)
+        r=self.h.post('/api/sesiones/crear/',datos,content_type='application/json')
+        self.assertEqual(r.status_code,201,r.content)
+        s=Sesiones.objects.get(pk=r.json()['id'])
+        self.assertEqual(s.estado,'PROGRAMADA');self.assertEqual(s.subsesiones.count(),2)
+        self.assertTrue(s.programacion.contempla_subsesiones);self.assertEqual(s.asistencias_set.count(),0)
+        sub=s.subsesiones.first()
+        r=self.h.post(f'/api/sesiones/{s.pk}/subsesiones/{sub.pk}/iniciar/',{'anfitrion_id':self.host.pk,'rut':'11111111-1','firma':self.png},content_type='application/json')
+        self.assertEqual(r.status_code,409)

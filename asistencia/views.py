@@ -77,10 +77,11 @@ from .permissions import tiene_permiso, sesiones_visibles, permisos_usuario
 
 
 def datos_sesion(sesion):
+    from .subsesiones import lista
     programacion = getattr(sesion, 'programacion', None)
     contexto = getattr(sesion, 'contexto', None)
-    programacion = getattr(sesion, 'programacion', None)
-    return dict(sede=contexto.sede.nombre if contexto else 'Sin clasificar',
+    return dict(subsesiones=lista(sesion), contempla_subsesiones=bool(programacion and programacion.contempla_subsesiones),
+        sede_id=contexto.sede_id if contexto else None, area_id=contexto.area_id if contexto else None, sede=contexto.sede.nombre if contexto else 'Sin clasificar',
         area=contexto.area.nombre if contexto else 'Sin clasificar', id=sesion.id, nombre=sesion.nombre, estado=sesion.estado,
         fecha_inicio=fecha_chile(sesion.fecha_inicio), fecha_cierre=fecha_chile(sesion.fecha_cierre),
         fecha_programada=fecha_chile(programacion.fecha_programada) if programacion else '',
@@ -368,6 +369,8 @@ def cerrar_sesion(request, sesion_id):
         s = obtener_sesion(request, sesion_id, lock=True, accion='cerrar')
         if s.estado == 'PROGRAMADA':
             raise ErrorFormulario('La actividad todavía no ha iniciado.', 409)
+        if s.subsesiones.exclude(estado='CERRADA').exists():
+            raise ErrorFormulario('Cierra las subsesiones en curso y elimina las programadas que no se realizarán antes de cerrar la actividad principal.', 409)
         if s.estado != 'CERRADA':
             s.estado, s.fecha_cierre = 'CERRADA', timezone.now().isoformat()
             s.save(update_fields=['estado', 'fecha_cierre'])
@@ -438,12 +441,17 @@ def crear_sesion(request):
         raise ErrorFormulario('No puedes programar en esta sede o área.', 403)
     campos = campos_por_etapa(list(plantilla.camposplantilla_set.order_by('orden', 'id').values('nombre', 'etiqueta', 'tipo', 'obligatorio', 'orden')))
     valores = validar_campos(campos, data.get('campos', {}), True)
+    from .subsesiones import validar_creacion
+    from .models import SubSesion
+    subsesiones = validar_creacion(data, perfil['sede_id'], perfil['area_id'])
     with transaction.atomic():
         s = Sesiones.objects.create(plantilla=plantilla, anfitrion=None, nombre=nombre.strip(), estado='PROGRAMADA',
             fecha_inicio=None, token_qr=uuid.uuid4().hex,
             campos_definicion_json=json.dumps(campos, ensure_ascii=False), campos_valores_json=json.dumps(valores, ensure_ascii=False))
         ContextoSesion.objects.create(sesion=s, sede_id=perfil['sede_id'], area_id=perfil['area_id'])
-        ProgramacionSesion.objects.create(sesion=s, creador=request.actor, fecha_programada=programada, anfitrion_previsto=previsto)
+        ProgramacionSesion.objects.create(sesion=s, creador=request.actor, fecha_programada=programada, anfitrion_previsto=previsto, contempla_subsesiones=bool(subsesiones))
+        for orden, valores_sub in enumerate(subsesiones, 1):
+            SubSesion.objects.create(sesion=s, orden=orden, creador=request.actor, **valores_sub)
         auditar(request, 'CREAR_SESION', 'sesion', s.id, despues=datos_sesion(s))
     return JsonResponse({'id': s.id, 'nombre': s.nombre, 'estado': s.estado}, status=201)
 

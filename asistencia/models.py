@@ -229,6 +229,7 @@ class ContextoSesion(models.Model):
 
 
 class ProgramacionSesion(models.Model):
+    contempla_subsesiones = models.BooleanField(default=False)
     sesion = models.OneToOneField(Sesiones, models.CASCADE, primary_key=True, related_name='programacion')
     creador = models.ForeignKey(Usuarios, models.PROTECT, related_name='+')
     fecha_programada = models.DateTimeField()
@@ -249,3 +250,31 @@ class ConfiguracionInicial(models.Model):
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(id=1), name='configuracion_inicial_unica')]
+
+
+class SubSesion(models.Model):
+    sesion = models.ForeignKey(Sesiones, models.CASCADE, related_name='subsesiones')
+    nombre = models.CharField(max_length=200)
+    orden = models.PositiveSmallIntegerField()
+    estado = models.CharField(max_length=10, default='PROGRAMADA', choices=[('PROGRAMADA','Programada'),('ABIERTA','En curso'),('CERRADA','Cerrada')])
+    creador = models.ForeignKey(Usuarios, models.PROTECT, related_name='+')
+    anfitrion_previsto = models.ForeignKey(Usuarios, models.PROTECT, null=True, blank=True, related_name='+')
+    anfitrion = models.ForeignKey(Usuarios, models.PROTECT, null=True, blank=True, related_name='+')
+    iniciada_por = models.ForeignKey(Usuarios, models.PROTECT, null=True, blank=True, related_name='+')
+    cerrada_por = models.ForeignKey(Usuarios, models.PROTECT, null=True, blank=True, related_name='+')
+    fecha_creacion = models.DateTimeField(default=timezone.now)
+    fecha_inicio = models.DateTimeField(null=True, blank=True)
+    fecha_cierre = models.DateTimeField(null=True, blank=True)
+    firma_anfitrion = models.BinaryField(null=True, blank=True)
+    datos_anfitrion_json = models.TextField(default='{}')
+
+    class Meta:
+        ordering = ['orden','id']
+        constraints = [
+            models.UniqueConstraint(fields=['sesion','orden'],name='orden_subsesion_unico'),
+            models.UniqueConstraint(fields=['sesion'],condition=models.Q(estado='ABIERTA'),name='una_subsesion_abierta'),
+            models.CheckConstraint(condition=models.Q(orden__gte=1),name='orden_subsesion_positivo'),
+            models.CheckConstraint(condition=(
+                models.Q(estado='PROGRAMADA',anfitrion__isnull=True,iniciada_por__isnull=True,fecha_inicio__isnull=True,fecha_cierre__isnull=True,firma_anfitrion__isnull=True,cerrada_por__isnull=True)
+                | models.Q(estado='ABIERTA',anfitrion__isnull=False,iniciada_por__isnull=False,fecha_inicio__isnull=False,fecha_cierre__isnull=True,firma_anfitrion__isnull=False,cerrada_por__isnull=True)
+                | models.Q(estado='CERRADA',anfitrion__isnull=False,iniciada_por__isnull=False,fecha_inicio__isnull=False,fecha_cierre__isnull=False,firma_anfitrion__isnull=False,cerrada_por__isnull=False)),name='estado_subsesion_coherente')]

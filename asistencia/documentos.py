@@ -146,6 +146,10 @@ def construir_documento(sesion):
             seccion('MINUTA REUNIÓN', valores.get('minuta_de_reunion', ''))
             seccion('OBJETIVO DEL CONVERSATORIO', valores.get('objetivo_del_conversatorio', ''))
             seccion('METODOLOGÍA DEL CONVERSATORIO', valores.get('metodologia_del_conversatorio', ''))
+    anexo = bloques_subsesiones(sesion)
+    if anexo:
+        bloques.append({'tipo':'pagina'})
+        bloques.extend(anexo)
     return {'titulo': titulo_documento, 'bloques': bloques, 'sesion': sesion, 'asistentes': asistentes,
             'firmas': firmas, 'logo': 'logo-visita.png' if nombre in ('Seguro escolar en terreno','Nómina de estudiantes para visita','Registro de participación en actividades') else 'logo-acta.png'}
 
@@ -214,6 +218,7 @@ def xlsx_documentos(documentos):
                 hoja.cell(n,5).border=borde; hoja.row_dimensions[n].height=42
                 if a.id in d['firmas']: agregar_firma_excel(hoja,d['firmas'][a.id],n,5,150,46)
             hoja.print_title_rows='1:8'; hoja.print_area=f'A1:E{max(27,8+len(d["asistentes"]))}'
+            agregar_anexo_subsesiones_excel(libro,s)
         else:
             hoja=libro.create_sheet(f'{indice} Documento')
             for col in range(1,25): hoja.column_dimensions[__import__('openpyxl').utils.get_column_letter(col)].width=3
@@ -281,3 +286,65 @@ def agregar_firma_excel(hoja,datos,fila,columna,ancho,alto):
         hoja.add_image(imagen,f'{__import__("openpyxl").utils.get_column_letter(columna)}{fila}')
     except (OSError,ValueError,SyntaxError):
         hoja.cell(fila,columna,'Firma no legible')
+
+
+def bloques_subsesiones(sesion):
+    subs=list(sesion.subsesiones.select_related('anfitrion_previsto'))
+    if not subs: return []
+    from .domain import fecha_chile
+    def instante(valor):
+        if not valor: return '—'
+        return datetime.fromisoformat(fecha_chile(valor)).strftime('%d/%m/%Y %I:%M %p')
+    filas=[['N°','Subsesión','Anfitrión','Estado','Inicio real','Término']]
+    firmas=[['Subsesión','Anfitrión','Firma del anfitrión']]
+    estados={'PROGRAMADA':'Programada','ABIERTA':'En curso','CERRADA':'Cerrada'}
+    for index,sub in enumerate(subs,1):
+        datos=json_guardado(sub.datos_anfitrion_json,dict)
+        host=datos.get('nombre') or (sub.anfitrion_previsto.nombre if sub.anfitrion_previsto else 'Por confirmar')
+        filas.append([str(index),sub.nombre,host,estados[sub.estado],instante(sub.fecha_inicio),instante(sub.fecha_cierre)])
+        if sub.firma_anfitrion:
+            firmas.append([sub.nombre,host,{'imagen':bytes(sub.firma_anfitrion)}])
+    bloques=[{'tipo':'titulo','texto':'SUBSESIONES DE LA ACTIVIDAD'},
+        {'tipo':'parrafo','texto':sesion.nombre},
+        {'tipo':'parrafo','texto':'Estas subsesiones comparten la nómina y las firmas de asistencia de la actividad principal. No corresponden a nuevos registros ni a firmas individuales por cada subsesión.'},
+        {'tipo':'tabla','filas':filas,'anchos':[.06,.24,.22,.12,.18,.18],'cabecera':True,'firmas':False}]
+    if len(firmas)>1:
+        bloques.extend([{'tipo':'titulo','texto':'FIRMAS DE ANFITRIONES DE SUBSESIONES'},
+            {'tipo':'tabla','filas':firmas,'anchos':[.35,.35,.30],'cabecera':True,'firmas':True}])
+    return bloques
+
+
+def agregar_anexo_subsesiones_excel(libro,sesion):
+    bloques=bloques_subsesiones(sesion)
+    if not bloques: return
+    from openpyxl.utils import get_column_letter
+    hoja=libro.create_sheet(('Subsesiones '+str(sesion.pk))[:31])
+    for col,width in enumerate([8,34,32,18,27,27],1): hoja.column_dimensions[get_column_letter(col)].width=width
+    fila=1
+    borde=Border(*( [Side(style='thin',color='CCCCCC')]*4 ))
+    for bloque in bloques:
+        if bloque['tipo'] in ('titulo','parrafo'):
+            hoja.merge_cells(start_row=fila,start_column=1,end_row=fila,end_column=6)
+            c=hoja.cell(fila,1,seguro(bloque['texto']));c.data_type='s';c.alignment=Alignment(wrap_text=True,vertical='center')
+            c.font=Font(name='Arial',size=11,bold=bloque['tipo']=='titulo')
+            hoja.row_dimensions[fila].height=44 if bloque['tipo']=='parrafo' else 28
+            fila+=1
+            continue
+        for indice,valores in enumerate(bloque['filas']):
+            cantidad=len(valores)
+            for j,valor in enumerate(valores):
+                inicio=1+j*(6//cantidad);fin=inicio+(6//cantidad)-1
+                if fin>inicio: hoja.merge_cells(start_row=fila,start_column=inicio,end_row=fila,end_column=fin)
+                c=hoja.cell(fila,inicio)
+                if isinstance(valor,dict): agregar_firma_excel(hoja,valor['imagen'],fila,inicio,160,42)
+                else: c.value=seguro(valor);c.data_type='s'
+                c.alignment=Alignment(wrap_text=True,vertical='center');c.font=Font(name='Arial',size=10,bold=indice==0)
+                for col in range(inicio,fin+1): hoja.cell(fila,col).border=borde
+            hoja.row_dimensions[fila].height=max(46, 14 * max((len(str(v)) // 25 + 1 for v in valores if not isinstance(v,dict)), default=1)) if indice else 28
+            fila+=1
+        fila+=1
+    hoja.print_area=f'A1:F{fila-1}';hoja.sheet_view.showGridLines=False
+    hoja.sheet_properties.pageSetUpPr.fitToPage=True
+    hoja.page_setup.paperSize=hoja.PAPERSIZE_A4;hoja.page_setup.orientation='landscape';hoja.page_setup.fitToWidth=1;hoja.page_setup.fitToHeight=0
+    hoja.print_options.horizontalCentered=True
+    hoja.oddFooter.right.text='Página &P de &N'

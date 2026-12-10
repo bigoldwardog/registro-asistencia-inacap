@@ -1,0 +1,105 @@
+/* Inicio de sesión: fotografías aprobadas y formulario independiente del carrusel. */
+.login-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100svh;
+}
+.login-page .site-header { flex: 0 0 auto; border-bottom: 0; }
+.login-page .login-layout {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(28rem, 40%, calc(34rem + clamp(3rem, 4vw, 5rem)));
+    flex: 1 0 auto;
+    width: 100%;
+    padding: 0;
+    isolation: isolate;
+    background: #283440;
+}
+.login-background {
+    grid-column: 1;
+    grid-row: 1;
+    position: relative;
+    min-width: 0;
+    min-height: 32rem;
+    overflow: hidden;
+}
+.login-slide {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 63% center;
+    opacity: 0;
+    transform: translateX(5%);
+    transition: opacity 1.1s ease-in-out, transform 1.1s cubic-bezier(.25, .46, .45, .94);
+    pointer-events: none;
+}
+.login-slide.is-active { opacity: 1; transform: translateX(0); z-index: 1; }
+.login-slide.is-leaving { opacity: 0; transform: translateX(-5%); }
+.login-form-panel {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    position: relative;
+    z-index: 2;
+    padding: clamp(1.5rem, 2vw, 2.5rem);
+    padding-block: 1.25rem;
+    background: #f4f4f4;
+}
+.login-page .attendance-card {
+    width: 100%;
+    max-width: 34rem;
+    min-height: 36rem;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: clamp(1.75rem, 2.5vw, 2.5rem);
+    background: #fff;
+    box-shadow: 0 1rem 3rem rgb(0 0 0 / 16%);
+}
+.login-page .attendance-card form { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+.login-page .attendance-card h2 { margin-top: .65rem; margin-bottom: 2rem; font-size: 1.9rem; }
+.login-page .form-group { margin-bottom: 1.4rem; }
+.login-page .form-group input { min-height: 3.4rem; }
+.login-page .submit-button { min-height: 3rem; margin-top: .8rem; }
+.login-background-controls {
+    grid-column: 1 / 2;
+    grid-row: 1 / 2;
+    position: absolute;
+    left: 1.5rem;
+    bottom: 1.25rem;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    padding: .4rem .75rem;
+    border-radius: 2rem;
+    background: rgb(0 0 0 / 60%);
+    color: #fff;
+}
+.login-background-dots { display: flex; gap: .4rem; }
+.login-background-dots span { width: .35rem; height: .35rem; border-radius: 50%; background: rgb(255 255 255 / 45%); }
+.login-background-dots .is-current { background: #fff; }
+.login-background-toggle { border: 0; padding: .25rem; background: transparent; color: inherit; font: inherit; font-size: .75rem; cursor: pointer; }
+.login-background-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: .25rem; }
+@media (max-width: 1094px) and (min-width: 761px) {
+    .login-page .login-layout { grid-template-columns: minmax(0, 1fr) minmax(26rem, 48%); }
+    .login-form-panel { padding: 1.25rem; }
+    .login-page .attendance-card { padding: 2rem; }
+}
+@media (max-width: 760px) {
+    .login-page .login-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(14rem, 55vw, 20rem) auto; }
+    .login-background { min-height: 0; }
+    .login-form-panel { grid-column: 1; grid-row: 2; width: 100%; padding: 1.5rem 1rem 2rem; }
+    .login-page .attendance-card { max-width: 34rem; min-height: 0; padding: 1.75rem; }
+    .login-page .attendance-card h2 { font-size: 1.65rem; }
+    .login-background-controls { left: 1rem; bottom: .75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .login-slide { transition: opacity .8s ease-in-out; transform: none; }
+    .login-slide.is-active, .login-slide.is-leaving { transform: none; }
+}

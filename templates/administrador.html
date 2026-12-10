@@ -5,9 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel del administrador</title>
-    <link rel="stylesheet" href="{% static 'css/administrador.css' %}?v=estado-detalle-etiqueta-1">
+    <link rel="stylesheet" href="{% static 'css/administrador.css' %}?v=subsesiones-1">
     <link rel="stylesheet" href="{% static 'css/perfil.css' %}?v=2-barra-roja">
-    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=salida-unificada-1">
+    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=iconos-todos-niveles-2">
+    <link rel="stylesheet" href="{% static 'css/subsesiones.css' %}?v=1">
 </head>
 
 <body class="admin-shell">
@@ -21,14 +22,14 @@
 
     <div class="admin-layout">
     <nav class="admin-sidebar" aria-label="Navegación principal">
-        <a role="link" aria-current="page" aria-disabled="true" tabindex="-1">Panel administración</a>
+        <a role="link" aria-current="page" aria-disabled="true" tabindex="-1" class="sidebar-main-link">{% include "icono_navegacion.html" with nombre="administracion" %}<span>Panel administración</span></a>
         <ul class="admin-subnav" aria-label="Secciones de sesiones">
-            <li><button type="button" data-session-view="current" aria-controls="current-sessions" aria-current="true">Sesión / Actividad en curso</button></li>
-            <li><button type="button" data-session-view="scheduled" aria-controls="current-sessions">Programadas</button></li>
-            <li><button type="button" data-session-view="search" aria-controls="search-sessions">Buscar sesión / actividad</button></li>
+            <li><button type="button" data-session-view="current" aria-controls="current-sessions" aria-current="true" class="sidebar-sub-link">{% include "icono_navegacion.html" with nombre="curso" %}<span>Sesión / Actividad en curso</span></button></li>
+            <li><button type="button" data-session-view="scheduled" aria-controls="current-sessions" class="sidebar-sub-link">{% include "icono_navegacion.html" with nombre="programadas" %}<span>Programadas</span></button></li>
+            <li><button type="button" data-session-view="search" aria-controls="search-sessions" class="sidebar-sub-link">{% include "icono_navegacion.html" with nombre="buscar" %}<span>Buscar sesión / actividad</span></button></li>
         </ul>
-        {% if actor.puede_gestionar_sesiones %}<a href="{% url 'anfitrion' %}">Panel anfitrión</a>{% endif %}
-        {% if actor.es_superusuario %}<a href="{% url 'roles_permisos' %}">Roles y permisos</a>{% endif %}
+        {% if actor.puede_gestionar_sesiones %}<a href="{% url 'anfitrion' %}" class="sidebar-main-link">{% include "icono_navegacion.html" with nombre="anfitrion" %}<span>Panel anfitrión</span></a>{% endif %}
+        {% if actor.es_superusuario %}<a href="{% url 'roles_permisos' %}" class="sidebar-main-link">{% include "icono_navegacion.html" with nombre="roles" %}<span>Roles y permisos</span></a>{% endif %}
     </nav>
     <main class="container">
         <section class="page-heading">
@@ -188,6 +189,7 @@
             </div>
 
             <dl id="detail-activity-fields"></dl>
+            <section id="detalle-subsesiones" class="subsesiones-card" hidden aria-label="Subsesiones de la actividad"></section>
             <div class="export-actions"{% if not actor.puede_exportar %} hidden{% endif %}><button class="secondary-button" type="button" id="detail-export-pdf">Exportar PDF</button><button class="secondary-button" type="button" id="detail-export-xlsx">Exportar Excel con firmas</button></div>
             <p id="detail-feedback" class="feedback-message" role="status" hidden></p>
 
@@ -216,6 +218,7 @@
 
 
 
-    <script src="{% static 'js/administrador.js' %}?v=estado-detalle-etiqueta-1" defer></script>
+    <script src="{% static 'js/subsesiones.js' %}?v=1" defer></script>
+    <script src="{% static 'js/administrador.js' %}?v=subsesiones-1" defer></script>
 </body>
 </html>

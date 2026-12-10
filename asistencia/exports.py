@@ -127,6 +127,8 @@ def exportar(request, formato):
     for col, width in [('A', 12), ('B', 35), ('C', 35), ('D', 90)]:
         activity.column_dimensions[col].width = width
     activity.freeze_panes = 'A2'
+    from .documentos import agregar_anexo_subsesiones_excel
+    for s in sesiones: agregar_anexo_subsesiones_excel(workbook,s)
     stream = io.BytesIO()
     workbook.save(stream)
     response = HttpResponse(stream.getvalue(), content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')

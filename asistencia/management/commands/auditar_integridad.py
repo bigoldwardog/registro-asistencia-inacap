@@ -3,7 +3,7 @@ from django.db import connection
 from datetime import datetime
 from asistencia.domain import fecha_chile
 from asistencia.models import (Usuarios, AccesoUsuario, Sesiones, Asistentes, Asistencias,
-    ContextoSesion, ProgramacionSesion, Firmas, FirmasDevolucion, FirmasAdicionales)
+    ContextoSesion, ProgramacionSesion, Firmas, FirmasDevolucion, FirmasAdicionales, SubSesion)
 
 class Command(BaseCommand):
     help = 'Revisión de solo lectura de relaciones y estados del registro de asistencia.'
@@ -36,6 +36,13 @@ class Command(BaseCommand):
         for a in Asistencias.objects.all():
             firma = Firmas.objects.filter(asistencia=a).exists()
             if (a.estado == 'FIRMADO') != firma or (firma and not a.fecha_firma): problemas.append(f'Asistencia {a.pk}: estado y firma no coinciden')
+        for sub in SubSesion.objects.select_related('sesion'):
+            if sub.sesion.estado!='ABIERTA' and sub.estado=='ABIERTA': problemas.append(f'Subsesión {sub.pk}: actividad principal no abierta')
+            if sub.sesion.estado=='CERRADA' and sub.estado!='CERRADA': problemas.append(f'Subsesión {sub.pk}: cierre principal con subsesiones pendientes')
+            if sub.fecha_inicio and not sub.firma_anfitrion: problemas.append(f'Subsesión {sub.pk}: falta firma del anfitrión')
+            if sub.fecha_inicio and sub.fecha_cierre and sub.fecha_cierre<sub.fecha_inicio: problemas.append(f'Subsesión {sub.pk}: cierre anterior al inicio')
+        for p in ProgramacionSesion.objects.all():
+            if p.contempla_subsesiones != p.sesion.subsesiones.exists(): problemas.append(f'Actividad {p.sesion_id}: indicador de subsesiones inconsistente')
         perfiles_faltantes = Usuarios.objects.filter(activo=1).exclude(pk__in=AccesoUsuario.objects.values('usuario_id')).count()
         if perfiles_faltantes: problemas.append(f'{perfiles_faltantes} cuentas activas sin perfil de acceso')
         if problemas:

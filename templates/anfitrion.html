@@ -15,7 +15,8 @@
     <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=rojo-barra-roja">
     <link rel="stylesheet" href="{% static 'css/anfitrion.css' %}?v=programacion-3">
     <link rel="stylesheet" href="{% static 'css/perfil.css' %}?v=2-barra-roja">
-    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=salida-unificada-1">
+    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=iconos-todos-niveles-2">
+    <link rel="stylesheet" href="{% static 'css/subsesiones.css' %}?v=1">
 </head>
 
 <body class="host-shell">
@@ -29,16 +30,16 @@
     <div class="host-layout">
         <nav class="host-sidebar" aria-label="Navegación principal">
             {% if actor %}
-            <a href="{% url 'administrador' %}">Panel administración</a>
+            <a href="{% url 'administrador' %}" class="sidebar-main-link">{% include "icono_navegacion.html" with nombre="administracion" %}<span>Panel administración</span></a>
             {% endif %}
-            <a role="link" aria-current="page" aria-disabled="true" tabindex="-1">Panel anfitrión</a>
+            <a role="link" aria-current="page" aria-disabled="true" tabindex="-1" class="sidebar-main-link">{% include "icono_navegacion.html" with nombre="anfitrion" %}<span>Panel anfitrión</span></a>
             <ul class="host-subnav" aria-label="Secciones del panel anfitrión">
-                <li><button type="button" data-sidebar-tab="manage" aria-controls="panel-manage" disabled>Gestionar sesión</button></li>
-                <li><button type="button" data-sidebar-tab="new" {% if not actor.puede_crear_sesiones %}disabled{% endif %} aria-controls="panel-new" aria-current="true" {% if not actor.puede_crear_sesiones %}disabled{% endif %}>Nueva sesión</button></li>
-                <li><button type="button" data-sidebar-tab="list" aria-controls="panel-list">Lista actual</button></li>
-                <li><button type="button" data-sidebar-tab="development" aria-controls="panel-development">Desarrollo</button></li>
+                <li><button type="button" data-sidebar-tab="manage" aria-controls="panel-manage" disabled class="sidebar-sub-link">{% include "icono_navegacion.html" with nombre="gestionar" %}<span>Gestionar sesión</span></button></li>
+                <li><button type="button" data-sidebar-tab="new" {% if not actor.puede_crear_sesiones %}disabled{% endif %} aria-controls="panel-new" aria-current="true" {% if not actor.puede_crear_sesiones %}disabled{% endif %} class="sidebar-sub-link">{% include "icono_navegacion.html" with nombre="nueva" %}<span>Nueva sesión</span></button></li>
+                <li><button type="button" data-sidebar-tab="list" aria-controls="panel-list" class="sidebar-sub-link">{% include "icono_navegacion.html" with nombre="lista" %}<span>Lista actual</span></button></li>
+                <li><button type="button" data-sidebar-tab="development" aria-controls="panel-development" class="sidebar-sub-link">{% include "icono_navegacion.html" with nombre="desarrollo" %}<span>Desarrollo</span></button></li>
             </ul>
-        {% if actor.es_superusuario %}<a href="{% url 'roles_permisos' %}">Roles y permisos</a>{% endif %}
+        {% if actor.es_superusuario %}<a href="{% url 'roles_permisos' %}" class="sidebar-main-link">{% include "icono_navegacion.html" with nombre="roles" %}<span>Roles y permisos</span></a>{% endif %}
         </nav>
     <main class="container dashboard">
         <div class="dashboard-heading">
@@ -132,6 +133,17 @@
             </div>
         </section>
 
+        <section id="subsesiones-gestion" class="subsesiones-card" hidden aria-labelledby="subsesiones-titulo">
+            <h2 id="subsesiones-titulo">Subsesiones</h2>
+            <p>Comparten el QR y la lista de asistentes. Cada anfitrión confirma su participación firmando al iniciar su subsesión.</p>
+            <div id="subsesiones-lista"></div>
+            <details id="subsesiones-agregar"><summary>Añadir subsesión</summary><form id="agregar-subsesion-form">
+                <label>Nombre de la subsesión<input name="nombre" maxlength="200" required></label>
+                <label>Anfitrión previsto (opcional)<select name="anfitrion_previsto_id"></select></label>
+                <button class="primary-button" type="submit">Añadir subsesión</button>
+            </form></details>
+            <p id="subsesiones-feedback" role="status"></p>
+        </section>
         <details id="session-audit" class="session-audit"><summary>Historial de cambios de la sesión</summary><button type="button" class="secondary-button" id="load-audit">Cargar historial</button><div id="audit-results"></div></details>
         </div>
         <div id="panel-list" role="tabpanel" aria-labelledby="tab-list" hidden>
@@ -227,6 +239,14 @@
                     <p id="template-description"></p>
                     <div id="template-fields"></div>
                     <p id="organizacion-sesion" aria-live="polite"></p>
+                    <div class="subsesiones-creacion">
+                        <label class="subsesiones-casilla"><input type="checkbox" id="incluye-subsesiones"> Esta actividad incluye subsesiones</label>
+                        <div id="subsesiones-campos" hidden>
+                            <p>Todas comparten el QR y la lista de asistentes de la actividad principal.</p>
+                            <div id="nuevas-subsesiones"></div>
+                            <button type="button" class="secondary-button" id="agregar-subsesion-inicial"><span aria-hidden="true">+</span> Añadir subsesión</button>
+                        </div>
+                    </div>
                     <button id="create-session-button" class="primary-button" type="submit" disabled>Programar actividad y generar QR</button>
                     <p id="create-session-feedback" role="status" aria-live="polite"></p>
                 </form>
@@ -236,6 +256,19 @@
     </main>
     </div>
 
+    <dialog id="iniciar-subsesion-dialog" aria-labelledby="iniciar-subsesion-titulo">
+        <h2 id="iniciar-subsesion-titulo">Iniciar subsesión</h2><p id="iniciar-subsesion-nombre"></p>
+        <form id="iniciar-subsesion-form">
+            {% csrf_token %}
+            <label>Anfitrión presente<select id="subsesion-anfitrion" required></select></label>
+            <label>RUT del anfitrión<input id="subsesion-rut" required maxlength="14" placeholder="12.345.678-5"></label>
+            <p>La firma corresponde al anfitrión de esta subsesión. Los asistentes conservan su firma de la lista principal.</p>
+            <canvas id="subsesion-firma" width="900" height="300" aria-label="Firma del anfitrión de la subsesión"></canvas>
+            <button id="subsesion-limpiar" class="secondary-button" type="button">Limpiar firma</button>
+            <p id="iniciar-subsesion-feedback" role="alert"></p>
+            <div class="subsesion-dialog-acciones"><button class="secondary-button" id="subsesion-cancelar" type="button">Cancelar</button><button class="primary-button" id="subsesion-confirmar" type="submit">Firmar e iniciar subsesión</button></div>
+        </form>
+    </dialog>
     <dialog id="discard-draft-dialog" aria-labelledby="discard-title"><h2 id="discard-title">Hay cambios sin guardar</h2><p>Si continúas, se descartarán las observaciones o la firma que aún no guardaste.</p><form method="dialog" class="close-dialog-actions"><button class="secondary-button" value="cancel" autofocus>Conservar borrador</button><button class="primary-button" value="discard">Descartar y continuar</button></form></dialog>
     <dialog id="close-session-dialog" aria-labelledby="close-dialog-title" aria-describedby="close-dialog-description">
         <h2 id="close-dialog-title">¿Cerrar esta sesión?</h2>
@@ -254,7 +287,8 @@
     </footer>
 
 
-    <script src="{% static 'js/anfitrion.js' %}?v=programacion-3" defer></script>
+    <script src="{% static 'js/anfitrion.js' %}?v=subsesiones-1" defer></script>
 <script src="{% static 'js/inicio-actividad.js' %}?v=2" defer></script>
+<script src="{% static 'js/subsesiones.js' %}?v=1" defer></script>
 </body>
 </html>

@@ -1,14 +1,28 @@
 {% load static %}
-<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ titulo }}</title><link rel="stylesheet" href="{% static 'css/styles.css' %}?v=cuenta-panel-roboto-rojo-barra-roja">    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=botones-2">
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ titulo }}</title><link rel="stylesheet" href="{% static 'css/styles.css' %}?v=cuenta-configuracion-campos-2">    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=botones-2">
+{% if modo == 'login' %}
+<link rel="stylesheet" href="{% static 'css/acceso.css' %}?v=6">
+<link rel="preload" as="image" href="{% static 'img/acceso/sede-1.webp' %}">
+<script src="{% static 'js/acceso.js' %}?v=2" defer></script>
+{% endif %}
 </head>
-<body>
+<body{% if modo == 'login' %} class="login-page"{% endif %}>
 <header class="site-header">
     <div class="container account-header">
         {% include "marca_encabezado.html" %}
     </div>
 </header>
-<main class="container"><section class="attendance-card"><p class="event-label">Acceso al sistema</p><h2>{{ titulo }}</h2>
-{% if error %}<p role="alert">{{ error }}</p>{% endif %}{% if mensaje %}<p role="status">{{ mensaje }}</p>{% endif %}
+<main class="{% if modo == 'login' %}login-layout{% else %}container{% endif %}">
+{% if modo == 'login' %}
+<div class="login-background" aria-hidden="true">
+    <img class="login-slide is-active" src="{% static 'img/acceso/sede-1.webp' %}" alt="" width="1984" height="793" decoding="async" fetchpriority="high">
+    <img class="login-slide" src="{% static 'img/acceso/sede-2.webp' %}" alt="" width="1984" height="793" decoding="async">
+    <img class="login-slide" src="{% static 'img/acceso/sede-3.webp' %}" alt="" width="1920" height="819" decoding="async">
+</div>
+<div class="login-form-panel">
+{% endif %}
+<section class="attendance-card"><p class="event-label">Acceso al sistema</p><h2>{{ titulo }}</h2>
+{% if error %}<p class="account-error" role="alert">{{ error }}</p>{% endif %}{% if mensaje %}<p role="status">{{ mensaje }}</p>{% endif %}
 {% if modo == 'activacion' %}
 <p>Introduce el código privado recibido con el sistema para crear la primera cuenta de superusuario.</p>
 <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="verificar_codigo">
@@ -16,10 +30,18 @@
 <button class="submit-button" type="submit">Continuar</button></form>
 {% elif modo != 'local' %}<form method="post">{% csrf_token %}
 {% if modo == 'inicial' %}<div class="form-group"><label for="nombre">Nombre</label><input id="nombre" name="nombre" required maxlength="150" autocomplete="name"></div>{% endif %}
-{% if modo == 'inicial' %}{% include 'campos_organizacion.html' %}{% endif %}
+{% if modo == 'inicial' %}<div class="account-organization">{% include 'campos_organizacion.html' %}</div>{% endif %}
 {% if modo != 'password' %}<div class="form-group"><label for="correo">Correo</label><input id="correo" name="correo" type="email" required autocomplete="username"></div>{% else %}<div class="form-group"><label for="actual">Contraseña actual</label><input id="actual" name="actual" type="password" required autocomplete="current-password"></div>{% endif %}
 <div class="form-group"><label for="password">{% if modo == 'password' %}Nueva contraseña{% else %}Contraseña{% endif %}</label><input id="password" name="password" type="password" required maxlength="256" autocomplete="{% if modo == 'login' %}current-password{% else %}new-password{% endif %}"></div>
 {% if modo != 'login' %}<p>Usa al menos ocho caracteres y evita contraseñas comunes o completamente numéricas.</p><div class="form-group"><label for="password2">Repetir contraseña</label><input id="password2" name="password2" type="password" required autocomplete="new-password"></div>{% endif %}
 <button class="submit-button" type="submit">{% if modo == 'login' %}Entrar{% elif modo == 'inicial' %}Crear cuenta{% else %}Guardar contraseña{% endif %}</button></form>{% endif %}
-</section></main>
+</section>
+{% if modo == 'login' %}
+</div>
+<div class="login-background-controls" hidden>
+    <span class="login-background-dots" aria-hidden="true"><span class="is-current"></span><span></span><span></span></span>
+    <button type="button" class="login-background-toggle">Pausar fondo</button>
+</div>
+{% endif %}
+</main>
 </body></html>

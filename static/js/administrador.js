@@ -67,11 +67,13 @@ async function openSessionDetail(session){
     estado.textContent = {ABIERTA: 'Abierta', CERRADA: 'Cerrada', PROGRAMADA: 'Programada'}[session.estado] || session.estado;
     estado.dataset.estado = session.estado;
     informacion.append(descripcion, estado);
+    $('detalle-subsesiones').hidden=true;
     $('detail-feedback').hidden=false;$('detail-feedback').textContent='Cargando asistentes…';
     $('attendees-table-body').replaceChildren();
     try{
         const response=await api(`/api/sesiones/${session.id}/asistencias/lista/`);const data=await response.json();
         if(currentDetail !== session)return;
+        window.mostrarSubsesionesLectura?.($('detalle-subsesiones'), data.sesion);
         const fields=data.sesion.campos_asistente;
         const headers=[...fields.map(f=>f.etiqueta),'Registro (Chile)','Estado','Recepción / asistencia'];
         if(data.sesion.es_epp)headers.push('Devolución EPP');

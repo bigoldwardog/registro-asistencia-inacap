@@ -758,6 +758,8 @@ async function loadSessionOptions() {
         const response = await apiFetch("/api/configuracion-sesiones/");
         if (!response.ok) throw new Error("No se pudieron cargar las opciones. Recarga la página para reintentar.");
         const data = await response.json();
+        window.opcionesSesiones = data;
+        window.dispatchEvent(new CustomEvent('opciones-sesion-cargadas', {detail:data}));
         const selectorAnfitrion = document.querySelector('#new-session-host');
         const mostrarOrganizacion = () => {
             const perfil = data.organizacion_creador;
@@ -794,12 +796,14 @@ createForm.addEventListener("submit", async (event) => {
                 fecha_programada: document.querySelector("#fecha-programada").value,
                 plantilla_id: document.querySelector("#new-session-template").value,
                 anfitrion_id: document.querySelector("#new-session-host").value,
+                ...(window.subsesionesPayload ? window.subsesionesPayload() : {}),
                 campos: Object.fromEntries([...document.querySelectorAll("[data-template-field]")].map((input) => [input.dataset.templateField, input.value]))
             })
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "No se pudo crear la sesión.");
         document.querySelector("#new-session-name").value = "";
+        window.dispatchEvent(new CustomEvent("actividad-programada"));
         await loadSessions(data.id);
         renderTemplateFields();
         createFeedback.textContent = "";

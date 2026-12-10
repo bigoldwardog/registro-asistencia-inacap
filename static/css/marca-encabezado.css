@@ -215,3 +215,33 @@ input[type="checkbox"] { accent-color: #cc0000; }
     border: 1px solid #888;
     box-shadow: none;
 }
+
+/* Iconos de navegación, con el color y estado de cada opción. */
+.admin-sidebar > .sidebar-main-link,
+.host-sidebar > .sidebar-main-link {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding-inline: .65rem;
+}
+.sidebar-main-link > span { min-width: 0; }
+.sidebar-icon {
+    display: block;
+    width: 1.125rem;
+    height: 1.125rem;
+    flex: 0 0 1.125rem;
+    pointer-events: none;
+}
+
+.admin-subnav .sidebar-sub-link,
+.host-subnav .sidebar-sub-link {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+.sidebar-sub-link > span { min-width: 0; }
+.sidebar-sub-link .sidebar-icon {
+    width: 1rem;
+    height: 1rem;
+    flex-basis: 1rem;
+}

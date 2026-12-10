@@ -1,7 +1,11 @@
 from django.urls import path
-from . import views, accounts, exports
+from . import views, accounts, exports, subsesiones
 
 urlpatterns = [
+    path('api/sesiones/<int:sesion_id>/subsesiones/', subsesiones.agregar),
+    path('api/sesiones/<int:sesion_id>/subsesiones/<int:subsesion_id>/', subsesiones.editar),
+    path('api/sesiones/<int:sesion_id>/subsesiones/<int:subsesion_id>/iniciar/', subsesiones.iniciar),
+    path('api/sesiones/<int:sesion_id>/subsesiones/<int:subsesion_id>/cerrar/', subsesiones.cerrar),
     path('', views.pagina_inicio, name='inicio'),
     path('ingresar/', accounts.login, name='login'),
     path('configuracion-inicial/', accounts.configuracion_inicial, name='configuracion_inicial'),

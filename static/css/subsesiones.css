@@ -1,0 +1,22 @@
+.subsesiones-creacion { margin: 1.5rem 0; grid-column: 1 / -1; }
+.subsesiones-casilla { display: flex !important; align-items: center; gap: .6rem; }
+.subsesiones-casilla input { width: 1rem !important; height: 1rem; min-height: 0 !important; margin: 0; accent-color: #cc0000; }
+.subsesiones-card { margin: 1.5rem 0; padding: clamp(1rem, 3vw, 2rem); background: #fff; border: 1px solid #ddd; border-radius: .75rem; }
+.subsesion-fila { margin: 1rem 0; padding: 1rem; border: 1px solid #ddd; border-radius: .5rem; }
+.subsesion-cabecera, .subsesion-acciones { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.subsesion-campos { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; margin: 1rem 0; }
+.subsesion-campos label, #agregar-subsesion-form label, #iniciar-subsesion-form label { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+.subsesion-campos input, .subsesion-campos select, #agregar-subsesion-form input, #agregar-subsesion-form select, #iniciar-subsesion-form input, #iniciar-subsesion-form select { width: 100%; min-width: 0; min-height: 2.75rem; padding: .65rem; font: inherit; border: 1px solid #aaa; border-radius: .4rem; background: #fff; color: #222; }
+.subsesion-estado { padding: .2rem .65rem; border-radius: 1rem; background: #f0f2f2; font-size: .8rem; white-space: nowrap; }
+.subsesion-estado[data-estado="ABIERTA"] { color: #b30000; background: #ffebeb; }
+.subsesion-fila p { margin: .65rem 0; overflow-wrap: anywhere; }
+.subsesion-acciones { justify-content: flex-start; margin-top: 1rem; }
+.subsesion-fila details { margin-top: .75rem; }
+#agregar-subsesion-form { display: grid; gap: 1rem; margin-top: 1rem; }
+#iniciar-subsesion-dialog { width: min(95vw, 760px); max-height: 90svh; overflow-y: auto; padding: 1.75rem; border: 1px solid #ddd; border-radius: .75rem; }
+#iniciar-subsesion-dialog::backdrop { background: #0007; }
+#iniciar-subsesion-form { display: grid; gap: 1rem; }
+#subsesion-firma { display: block; width: 100%; height: 200px; border: 1px dashed #999; border-radius: .4rem; touch-action: none; background: #fff; }
+.subsesion-dialog-acciones { display: flex; justify-content: center; flex-wrap: wrap; gap: 1rem; }
+#iniciar-subsesion-feedback, #subsesiones-feedback { color: #cc0000; }
+@media(max-width:650px) { .subsesion-campos { grid-template-columns: minmax(0,1fr); } }
