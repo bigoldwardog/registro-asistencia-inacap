@@ -245,3 +245,19 @@ input[type="checkbox"] { accent-color: #cc0000; }
     height: 1rem;
     flex-basis: 1rem;
 }
+
+
+/* La navegación permanece visible mientras se desplaza el contenido del panel. */
+@media (min-width: 761px) {
+    .admin-layout, .host-layout, .account-layout {
+        background: linear-gradient(to right, #fff var(--panel-sidebar-width), transparent var(--panel-sidebar-width));
+    }
+    .admin-sidebar, .host-sidebar, .account-sidebar {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        max-height: 100vh;
+        max-height: 100svh;
+        overflow-y: auto;
+    }
+}
