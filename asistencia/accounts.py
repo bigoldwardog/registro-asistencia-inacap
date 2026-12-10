@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST, require_http_methods
 from django.views.decorators.debug import sensitive_post_parameters
 from django.db import transaction
 from .access import acceso, cuenta_configurada, firma_credencial
+from .identidad import validar_identidad, nombre_completo
 from django.conf import settings
 from django.middleware.csrf import rotate_token
 import hashlib
@@ -55,11 +56,10 @@ def configuracion_inicial(request):
             if not autorizada(request.session, estado):
                 error, status = 'Valida el código de configuración inicial para continuar.', 403
             else:
-                nombre = request.POST.get('nombre', '').strip()
+                identidad = validar_identidad(request.POST)
+                nombre = nombre_completo(identidad)
                 correo = request.POST.get('correo', '').strip().lower()
                 password = request.POST.get('password', '')
-                if not nombre or len(nombre) > 150:
-                    raise ValidationError('Indica un nombre de hasta 150 caracteres.')
                 validate_email(correo)
                 sede, area = elegir_perfil(request.POST)
                 password_valida(password)
@@ -71,7 +71,7 @@ def configuracion_inicial(request):
                         return redirect('login')
                     if not autorizada(request.session, estado):
                         raise ValidationError('Tu autorización venció. Valida nuevamente el código de configuración inicial.')
-                    usuario = crear_cuenta_inicial(estado, nombre, correo, password, sede, area)
+                    usuario = crear_cuenta_inicial(estado, nombre, correo, password, sede, area, identidad=identidad)
                     request.actor = usuario
                     auditar(request, 'CREAR_ADMINISTRADOR_INICIAL', 'usuario', usuario.id)
                 request.session.flush()
@@ -161,10 +161,9 @@ def mi_cuenta(request):
             elif seccion == 'informacion' and accion in ('ver', 'guardar'):
                 mostrar_datos = True
                 if accion == 'guardar':
-                    nombre = request.POST.get('nombre', '').strip()
+                    identidad = validar_identidad(request.POST)
+                    nombre = nombre_completo(identidad)
                     correo = request.POST.get('correo', '').strip().lower()
-                    if not nombre or len(nombre) > 150:
-                        raise ValidationError('Indica un nombre de hasta 150 caracteres.')
                     validate_email(correo)
                     telefono = request.POST.get('telefono')
                     if telefono is not None:
@@ -177,7 +176,8 @@ def mi_cuenta(request):
                         if Usuarios.objects.filter(correo__iexact=correo).exclude(pk=actor.pk).exists():
                             raise ValidationError('Ya existe una cuenta con ese correo.')
                         actor.nombre, actor.correo = nombre, correo
-                        campos = ['nombre', 'correo']
+                        for clave, valor in identidad.items(): setattr(actor, clave, valor)
+                        campos = ['nombre', 'correo', *identidad]
                         if telefono is not None:
                             actor.telefono = telefono
                             campos.append('telefono')
@@ -234,18 +234,17 @@ def roles_permisos(request):
                             despues={'nombre': nombre, **{clave: getattr(rol, clave) for clave, _ in PERMISOS}})
                     mensaje = 'Rol guardado.'
                 elif accion == 'usuario':
-                    nombre = request.POST.get('nombre', '').strip()
+                    identidad = validar_identidad(request.POST)
+                    nombre = nombre_completo(identidad)
                     correo = request.POST.get('correo', '').strip().lower()
                     password = request.POST.get('password', '')
-                    if not nombre or len(nombre) > 150:
-                        raise ValidationError('Indica un nombre de hasta 150 caracteres.')
                     validate_email(correo)
                     password_valida(password)
                     sede, area = elegir_perfil(request.POST)
                     if Usuarios.objects.filter(correo__iexact=correo).exists():
                         raise ValidationError('Ya existe una cuenta con ese correo.')
                     rol = RolAcceso.objects.get(pk=request.POST.get('rol'))
-                    usuario = Usuarios.objects.create(nombre=nombre, correo=correo,
+                    usuario = Usuarios.objects.create(nombre=nombre, **identidad, correo=correo,
                         password_hash=make_password(password), rol='ANFITRION', activo=1)
                     AccesoUsuario.objects.create(usuario=usuario, rol=rol, sede=sede, area=area)
                     auditar(request, 'CREAR_USUARIO', 'usuario', usuario.pk,

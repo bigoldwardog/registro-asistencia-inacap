@@ -16,6 +16,9 @@ class Asistencias(models.Model):
     sesion = models.ForeignKey('Sesiones', models.DO_NOTHING)
     asistente = models.ForeignKey('Asistentes', models.DO_NOTHING)
     nombre_registrado = models.TextField()
+    nombres_registrados = models.TextField(default='')
+    apellido_paterno_registrado = models.TextField(default='')
+    apellido_materno_registrado = models.TextField(default='')
     cargo_registrado = models.TextField(default="")
     campos_participante_json = models.TextField(default="{}")
     registro_token = models.TextField(unique=True, null=True, blank=True)
@@ -34,6 +37,9 @@ class Asistencias(models.Model):
 class Asistentes(models.Model):
     rut = models.TextField(unique=True, null=True, blank=True)
     nombre = models.TextField()
+    nombres = models.TextField(default='')
+    apellido_paterno = models.TextField(default='')
+    apellido_materno = models.TextField(default='')
     telefono = models.TextField()
     correo = models.TextField()
     fecha_creacion = models.TextField(default=fecha_actual)
@@ -112,6 +118,9 @@ class Sesiones(models.Model):
 
 class Usuarios(models.Model):
     nombre = models.TextField()
+    nombres = models.TextField(default='')
+    apellido_paterno = models.TextField(default='')
+    apellido_materno = models.TextField(default='')
     correo = models.TextField(unique=True)
     telefono = models.TextField(default='')
     password_hash = models.TextField()

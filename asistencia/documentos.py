@@ -52,6 +52,7 @@ def construir_documento(sesion):
         from types import SimpleNamespace
         datos = json_guardado(programacion.datos_anfitrion_json, dict)
         anfitrion_firmante = SimpleNamespace(id=-sesion.pk, nombre_registrado=datos.get('nombre',''),
+            nombres_registrados=datos.get('nombres',datos.get('nombre','')), apellido_paterno_registrado=datos.get('apellido_paterno',''), apellido_materno_registrado=datos.get('apellido_materno',''),
             rut_registrado=datos.get('rut',''), cargo_registrado='Anfitrión', correo_registrado=datos.get('correo',''),
             telefono_registrado=datos.get('telefono',''), campos_participante_json='{}', estado='FIRMADO')
         asistentes.insert(0, anfitrion_firmante)

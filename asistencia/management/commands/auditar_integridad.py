@@ -43,6 +43,15 @@ class Command(BaseCommand):
             if sub.fecha_inicio and sub.fecha_cierre and sub.fecha_cierre<sub.fecha_inicio: problemas.append(f'Subsesión {sub.pk}: cierre anterior al inicio')
         for p in ProgramacionSesion.objects.all():
             if p.contempla_subsesiones != p.sesion.subsesiones.exists(): problemas.append(f'Actividad {p.sesion_id}: indicador de subsesiones inconsistente')
+        from asistencia.identidad import CAMPOS, nombre_completo
+        for modelo, campo_completo, campos in (
+            (Usuarios, 'nombre', CAMPOS), (Asistentes, 'nombre', CAMPOS),
+            (Asistencias, 'nombre_registrado', ('nombres_registrados','apellido_paterno_registrado','apellido_materno_registrado')),
+        ):
+            for persona in modelo.objects.all().only('pk', campo_completo, *campos):
+                partes = {clave:getattr(persona,campo) for clave,campo in zip(CAMPOS,campos)}
+                if any(partes.values()) and nombre_completo(partes) != getattr(persona,campo_completo):
+                    problemas.append(f'{modelo._meta.db_table} {persona.pk}: nombre completo y campos de identidad no coinciden')
         perfiles_faltantes = Usuarios.objects.filter(activo=1).exclude(pk__in=AccesoUsuario.objects.values('usuario_id')).count()
         if perfiles_faltantes: problemas.append(f'{perfiles_faltantes} cuentas activas sin perfil de acceso')
         if problemas:

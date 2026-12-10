@@ -10,7 +10,9 @@ from asistencia.models import Usuarios, SedeAcademica, AreaAcademica
 class Command(BaseCommand):
     help = 'Crea la primera cuenta de la aplicación sin exponer configuración inicial en internet.'
     def add_arguments(self, parser):
-        parser.add_argument('--nombre', required=True)
+        parser.add_argument('--nombres', required=True)
+        parser.add_argument('--apellido-paterno', required=True)
+        parser.add_argument('--apellido-materno', default='')
         parser.add_argument('--correo', required=True)
         parser.add_argument('--sede-id', type=int, required=True)
         parser.add_argument('--area-id', type=int, required=True)
@@ -19,8 +21,9 @@ class Command(BaseCommand):
             raise CommandError('Ya existen cuentas. No se sobrescribió ninguna.')
         try:
             correo = options['correo'].strip().lower()
-            nombre = options['nombre'].strip()
-            if not nombre or len(nombre)>150: raise ValidationError('Indica un nombre válido.')
+            from asistencia.identidad import validar_identidad, nombre_completo
+            identidad = validar_identidad(options)
+            nombre = nombre_completo(identidad)
             validate_email(correo)
             sede = SedeAcademica.objects.get(pk=options['sede_id'])
             area = AreaAcademica.objects.get(pk=options['area_id'])
@@ -33,7 +36,7 @@ class Command(BaseCommand):
             from asistencia.instalacion import estado_bloqueado, crear_cuenta_inicial
             with transaction.atomic():
                 estado = estado_bloqueado()
-                crear_cuenta_inicial(estado, nombre, correo, password, sede, area)
+                crear_cuenta_inicial(estado, nombre, correo, password, sede, area, identidad=identidad)
         except (ValidationError, SedeAcademica.DoesNotExist, AreaAcademica.DoesNotExist) as error:
             raise CommandError('Datos inválidos: ' + str(error)) from None
         except IntegrityError:

@@ -59,12 +59,15 @@ def verificar_codigo(codigo):
     return {'prueba': prueba_autorizacion(estado), 'vence': (ahora + timedelta(minutes=10)).timestamp()}, '', 200
 
 
-def crear_cuenta_inicial(estado, nombre, correo, password, sede, area):
+def crear_cuenta_inicial(estado, nombre, correo, password, sede, area, *, identidad=None):
     # El llamador conserva el bloqueo hasta terminar cuenta, perfil y marca de activación.
     if cerrada(estado):
         raise ValidationError('La configuración inicial ya fue completada.')
     migrar_cuentas()
-    usuario = Usuarios.objects.create(nombre=nombre, correo=correo, password_hash=make_password(password), rol='ADMINISTRADOR', activo=1)
+    from .identidad import validar_identidad, nombre_completo
+    identidad = validar_identidad(identidad or {})
+    nombre = nombre_completo(identidad)
+    usuario = Usuarios.objects.create(nombre=nombre, **identidad, correo=correo, password_hash=make_password(password), rol='ADMINISTRADOR', activo=1)
     rol = RolAcceso.objects.get(nombre='Superusuario')
     AccesoUsuario.objects.create(usuario=usuario, rol=rol, superusuario=True, sede=sede, area=area)
     estado.completada_en = timezone.now()

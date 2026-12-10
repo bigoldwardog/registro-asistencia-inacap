@@ -42,7 +42,8 @@
                 <form method="post">
                     {% csrf_token %}
                     {% if mostrar_datos %}
-                    <div class="form-group"><label for="nombre">Nombre</label><input id="nombre" name="nombre" value="{{ actor.nombre }}" required maxlength="150" autocomplete="name"></div>
+                    {% if not actor.apellido_paterno %}<p>Tu nombre anterior se conserva en Nombres. Revisa la separación y completa tus apellidos antes de guardar.</p>{% endif %}
+                    {% include "campos_identidad.html" with persona=actor %}
                     <div class="form-group"><label for="correo">Correo</label><div class="perfil-campo">
                         <input id="correo" name="correo" type="text" inputmode="email" class="perfil-oculto" value="{{ actor.correo }}" required autocomplete="email">
                         {% include "visibilidad_campo.html" with campo="correo" %}

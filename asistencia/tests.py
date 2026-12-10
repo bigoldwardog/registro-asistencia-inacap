@@ -67,7 +67,8 @@ class SistemaTests(TransactionTestCase):
 
     def registrar(self, sesion, **extra):
         from .domain import campos_asistente
-        values = {f['nombre']: {'rut': '12345678-5', 'correo': 'test@example.com', 'telefono': '+56912345678'}.get(f['nombre'], 'Persona de prueba') for f in campos_asistente(sesion)}
+        values = {f['nombre']: {'rut': '12345678-5', 'nombres':'Persona de prueba', 'apellido_paterno':'Pérez', 'apellido_materno':'Soto', 'correo': 'test@example.com', 'telefono': '+56912345678'}.get(f['nombre'], 'Persona de prueba') for f in campos_asistente(sesion)}
+        if 'nombre' in extra: extra['nombres'] = extra.pop('nombre')
         values.update(extra)
         values.setdefault('registro_token', str(uuid.uuid4()))
         return self.client.post(f'/api/sesiones/{sesion.token_qr}/asistencias/', values, content_type='application/json'), values
@@ -153,7 +154,7 @@ class SistemaTests(TransactionTestCase):
         self.assertEqual(s.asistencias_set.count(), 1)
         check = self.client.get(f'/api/sesiones/{s.token_qr}/asistencias/consultar/', {'registro_token': values['registro_token']})
         self.assertTrue(check.json()['registrada'])
-        repeated = self.client.post(f'/api/sesiones/{s.token_qr}/asistencias/', {**values, 'nombre': 'Otra'}, content_type='application/json')
+        repeated = self.client.post(f'/api/sesiones/{s.token_qr}/asistencias/', {**values, 'nombres': 'Otra'}, content_type='application/json')
         self.assertEqual(repeated.status_code, 409)
 
     def test_png_incompleto_vacio_y_valido(self):
@@ -191,7 +192,7 @@ class SistemaTests(TransactionTestCase):
         url = '/mi-cuenta/'
         datos = {
             'accion': 'guardar', 'actual': 'Prueba-valida-2026!',
-            'nombre': self.host.nombre, 'correo': 'perfil@example.com',
+            'nombres': self.host.nombre, 'apellido_paterno':'Prueba', 'apellido_materno':'', 'correo': 'perfil@example.com',
             'usuario_id': self.admin.id,
         }
         numero = '+56 9 0000 0010'
@@ -220,7 +221,7 @@ class SistemaTests(TransactionTestCase):
     def test_csrf_publico_y_privado(self):
         s = self.crear(); c = Client(enforce_csrf_checks=True)
         page = c.get('/', {'token': s.token_qr}); self.assertContains(page, 'csrfmiddlewaretoken')
-        data = {'nombre': 'Estudiante', 'cargo': 'Informática', 'registro_token': str(uuid.uuid4())}
+        data = {'nombres': 'Estudiante', 'apellido_paterno':'Prueba', 'apellido_materno':'', 'cargo': 'Informática', 'registro_token': str(uuid.uuid4())}
         url = f'/api/sesiones/{s.token_qr}/asistencias/'
         self.assertEqual(c.post(url, data, content_type='application/json').status_code, 403)
         self.assertEqual(c.post(url, data, content_type='application/json', HTTP_X_CSRFTOKEN=c.cookies['csrftoken'].value).status_code, 201)
@@ -266,7 +267,7 @@ class SistemaTests(TransactionTestCase):
         self.assertEqual(fecha_chile('2026-10-31T00:30:00+00:00', True), '2026-10-30')
         listado = self.a.get(f'/api/sesiones/{s.id}/asistencias/lista/').json()
         self.assertEqual(listado['asistencias'][1]['cargo'], 'CEO')
-        self.assertEqual([f['nombre'] for f in listado['sesion']['campos_asistente']], ['nombre', 'cargo'])
+        self.assertEqual([f['nombre'] for f in listado['sesion']['campos_asistente']], ['nombres', 'apellido_paterno', 'apellido_materno', 'cargo'])
         self.assertEqual(self.a.get('/api/administrador/historial/', {'q': 'No existe'}).json()['sesiones'], [])
 
     def test_excel_especial_con_firmas_y_csv_retirado(self):
@@ -277,7 +278,7 @@ class SistemaTests(TransactionTestCase):
         xlsx = self.a.get('/api/administrador/exportar/xlsx/', query)
         self.assertEqual(xlsx.status_code, 200)
         book = load_workbook(io.BytesIO(xlsx.content)); sheet = book['Asistencias']
-        self.assertEqual(sheet['H2'].value, '=FORMULA()'); self.assertEqual(sheet['H2'].data_type, 's')
+        self.assertEqual(sheet['H2'].value, '=FORMULA() Pérez Soto'); self.assertEqual(sheet['H2'].data_type, 's')
         self.assertEqual(len(sheet._images), 2)
         self.assertIn('Actividades', book.sheetnames)
         self.assertEqual(self.h.get('/api/administrador/exportar/pdf/', query).status_code, 409)
@@ -332,7 +333,7 @@ class SistemaTests(TransactionTestCase):
         self.assertEqual(response.status_code, 302)
         rol = RolAcceso.objects.get(nombre='Solo consulta')
         response = self.a.post('/roles-permisos/', {
-            'accion': 'usuario', 'nombre': 'Docente nuevo', 'correo': 'nuevo@example.com',
+            'accion': 'usuario', 'nombres': 'Docente', 'apellido_paterno':'Nuevo', 'correo': 'nuevo@example.com',
             'password': 'Clave-inicial-valida-2026!', 'rol': rol.id, 'sede': self.sede.id, 'area': self.area.id})
         self.assertEqual(response.status_code, 302)
         usuario = Usuarios.objects.get(correo='nuevo@example.com')
@@ -373,7 +374,7 @@ class SistemaTests(TransactionTestCase):
         self.assertEqual(rol.crear, 'PROPIAS')
         cantidad = Usuarios.objects.count()
         self.a.post('/roles-permisos/', {
-            'accion': 'usuario', 'nombre': 'Duplicado', 'correo': self.host.correo.upper(),
+            'accion': 'usuario', 'nombres': 'Duplicado', 'apellido_paterno':'Prueba', 'correo': self.host.correo.upper(),
             'password': 'Clave-inicial-valida-2026!', 'rol': rol.id, 'sede': self.sede.id, 'area': self.area.id})
         self.assertEqual(Usuarios.objects.count(), cantidad)
         self.a.post('/roles-permisos/', {
@@ -595,7 +596,7 @@ class SistemaTests(TransactionTestCase):
         from .models import SedeAcademica, AreaAcademica, AccesoUsuario
         sede = SedeAcademica.objects.exclude(pk=self.sede.pk).first()
         area = AreaAcademica.objects.exclude(pk=self.area.pk).first()
-        datos = {'accion': 'guardar', 'nombre': self.host.nombre, 'correo': self.host.correo,
+        datos = {'accion': 'guardar', 'nombres': self.host.nombre, 'apellido_paterno':'Prueba', 'apellido_materno':'', 'correo': self.host.correo,
                  'actual': 'Prueba-valida-2026!', 'sede': sede.pk, 'area': area.pk}
         sesion = self.crear()
         respuesta = self.h.post('/mi-cuenta/', datos)
@@ -787,3 +788,75 @@ class SistemaTests(TransactionTestCase):
         sub=s.subsesiones.first()
         r=self.h.post(f'/api/sesiones/{s.pk}/subsesiones/{sub.pk}/iniciar/',{'anfitrion_id':self.host.pk,'rut':'11111111-1','firma':self.png},content_type='application/json')
         self.assertEqual(r.status_code,409)
+
+
+    def test_identidad_qr_separada_y_copia_historica(self):
+        s=self.crear('Registro de asistencia')
+        identidad={'nombres':'María José','apellido_paterno':'de la Cruz','apellido_materno':'Núñez'}
+        r,_=self.registrar(s,**identidad);self.assertEqual(r.status_code,201,r.content)
+        asistencia=Asistencias.objects.get(pk=r.json()['asistencia_id'])
+        self.assertEqual((asistencia.nombres_registrados,asistencia.apellido_paterno_registrado,asistencia.apellido_materno_registrado),tuple(identidad.values()))
+        self.assertEqual(asistencia.nombre_registrado,'María José de la Cruz Núñez')
+        self.assertEqual(asistencia.asistente.apellido_paterno,'de la Cruz')
+        self.firmar(asistencia.pk)
+        otro=self.crear('Registro de asistencia')
+        r,_=self.registrar(otro,**dict(identidad,nombres='María Josefina'))
+        self.assertEqual(r.status_code,201,r.content)
+        asistencia.refresh_from_db();asistencia.asistente.refresh_from_db()
+        self.assertEqual(asistencia.nombres_registrados,'María José')
+        self.assertEqual(asistencia.asistente.nombres,'María Josefina')
+        self.assertEqual(s.asistencias_set.count(),1)
+        datos=self.h.get(f'/api/sesiones/{s.pk}/asistencias/lista/').json()
+        self.assertEqual(datos['asistencias'][1]['apellido_materno'],'Núñez')
+        campos=[c['nombre'] for c in datos['sesion']['campos_asistente']]
+        self.assertEqual(campos[:4],['rut','nombres','apellido_paterno','apellido_materno'])
+        xlsx=self.h.get('/api/sesiones/exportar/xlsx/',{'sesiones':s.pk})
+        libro=load_workbook(io.BytesIO(xlsx.content))
+        valores=[c.value for hoja in libro for fila in hoja for c in fila]
+        self.assertIn('María José de la Cruz Núñez',valores)
+
+    def test_cuenta_nombres_compuestos_y_apellidos_editables(self):
+        from .models import RolAcceso
+        datos={'accion':'usuario','nombres':'Juan Pablo','apellido_paterno':'Pérez de Arce','apellido_materno':'Muñoz',
+            'correo':'identidad@example.com','password':'Prueba-valida-2026!', 'rol':RolAcceso.objects.get(nombre='Docente').pk,'sede':self.sede.pk,'area':self.area.pk}
+        r=self.a.post('/roles-permisos/',datos);self.assertEqual(r.status_code,302,r.content)
+        cuenta=Usuarios.objects.get(correo=datos['correo'])
+        self.assertEqual(cuenta.nombre,'Juan Pablo Pérez de Arce Muñoz')
+        self.assertEqual(cuenta.apellido_paterno,'Pérez de Arce')
+        cliente=self.login(cuenta)
+        self.assertContains(cliente.get('/mi-cuenta/'),'name="apellido_paterno"')
+        cambios={**datos,'accion':'guardar','actual':datos['password'],'nombres':'Juan Pedro','apellido_materno':''}
+        self.assertContains(cliente.post('/mi-cuenta/',cambios),'Información actualizada.')
+        cuenta.refresh_from_db();self.assertEqual(cuenta.nombre,'Juan Pedro Pérez de Arce')
+        self.assertEqual(cuenta.apellido_materno,'')
+        cambios['apellido_paterno']=''
+        self.assertContains(cliente.post('/mi-cuenta/',cambios),'Completa Apellido paterno.')
+        cuenta.refresh_from_db();self.assertEqual(cuenta.apellido_paterno,'Pérez de Arce')
+
+    def test_identidad_rechaza_nombre_unico_y_valores_invalidos(self):
+        s=self.crear()
+        url=f'/api/sesiones/{s.token_qr}/asistencias/'
+        for identidad in [{'nombre':'Nombre antiguo'}, {'nombres':'Ana'}, {'nombres':['Ana'],'apellido_paterno':'Pérez'}, {'nombres':'A'*151,'apellido_paterno':'Pérez'}, {'nombres':'Ana\nMaría','apellido_paterno':'Pérez'}]:
+            datos={**identidad,'cargo':'Docente','registro_token':str(uuid.uuid4())}
+            self.assertEqual(self.client.post(url,datos,content_type='application/json').status_code,400)
+        r,_=self.registrar(s,nombres='Ana',apellido_paterno='Pérez',apellido_materno='')
+        self.assertEqual(r.status_code,201,r.content)
+        asistencia=Asistencias.objects.get(pk=r.json()['asistencia_id'])
+        self.assertEqual(asistencia.nombre_registrado,'Ana Pérez')
+
+    def test_migracion_identidad_conserva_texto_historico_sin_inferir_apellidos(self):
+        from importlib import import_module
+        from types import SimpleNamespace
+        s=self.crear()
+        texto='María José de la Cruz Núñez'
+        persona=Asistentes.objects.create(nombre=texto,telefono='',correo='')
+        a=Asistencias.objects.create(sesion=s,asistente=persona,nombre_registrado=texto,rut_registrado='',correo_registrado='',telefono_registrado='',estado='PENDIENTE_FIRMA',campos_participante_json='{"nombre":"original"}')
+        usuario=Usuarios.objects.create(nombre=texto,correo='historica@example.com',password_hash='no-utilizable',rol='ANFITRION',activo=0)
+        firma_original=bytes(s.programacion.firma_anfitrion)
+        migracion=import_module('asistencia.migrations.0009_identidad_estructurada')
+        for _ in range(2):migracion.ampliar_identidad(None,SimpleNamespace(connection=connection,quote_name=connection.ops.quote_name))
+        for obj,clave in [(usuario,'nombres'),(persona,'nombres'),(a,'nombres_registrados')]:
+            obj.refresh_from_db();self.assertEqual(getattr(obj,clave),texto)
+        self.assertEqual(usuario.apellido_paterno,'');self.assertEqual(a.apellido_materno_registrado,'')
+        self.assertEqual(a.campos_participante_json,'{"nombre":"original"}')
+        s.programacion.refresh_from_db();self.assertEqual(bytes(s.programacion.firma_anfitrion),firma_original)

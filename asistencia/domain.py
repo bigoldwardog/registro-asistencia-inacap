@@ -83,12 +83,13 @@ def campo(nombre, etiqueta, tipo='text', obligatorio=True):
 
 def campos_asistente(sesion):
     nombre = sesion.plantilla.nombre if sesion else ''
-    comunes = [campo('nombre', 'Nombre completo'), campo('rut', 'RUT')]
+    identidad = [campo('nombres', 'Nombres'), campo('apellido_paterno', 'Apellido paterno'), campo('apellido_materno', 'Apellido materno', obligatorio=False)]
     contacto = [campo('correo', 'Correo electrónico', 'email', False), campo('telefono', 'Teléfono', 'tel', False)]
+    comunes = [campo('rut', 'RUT')] + identidad
     if nombre == 'Entrevista con estudiante':
-        return [comunes[0], campo('cargo', 'Cargo / Carrera')]
+        return identidad + [campo('cargo', 'Cargo / Carrera')]
     if nombre in ('Acta de reunión', 'Acta de reunión detallada'):
-        return [comunes[0], campo('cargo', 'Cargo'), campo('rut', 'RUT', obligatorio=False)] + contacto
+        return [campo('rut', 'RUT', obligatorio=False)] + identidad + [campo('cargo', 'Cargo')] + contacto
     if nombre == 'Registro de participación en actividades' or nombre == EPP:
         return comunes + [campo('cargo', 'Cargo')] + contacto
     if nombre == 'Solicitud de seguro para proyecto de título':
@@ -101,6 +102,11 @@ def campos_asistente(sesion):
 
 
 def validar_persona(datos, sesion):
+    from .identidad import validar_identidad, nombre_completo
+    try:
+        identidad = validar_identidad(datos)
+    except ValidationError as exc:
+        raise ErrorFormulario(' '.join(exc.messages))
     valores = {}
     for campo_actual in campos_asistente(sesion):
         nombre = campo_actual['nombre']
@@ -118,4 +124,6 @@ def validar_persona(datos, sesion):
             except ValidationError:
                 raise ErrorFormulario('El correo electrónico no es válido.')
         valores[nombre] = valor
+    valores.update(identidad)
+    valores['nombre'] = nombre_completo(identidad)
     return valores

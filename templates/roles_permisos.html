@@ -77,7 +77,9 @@
                 <form method="post">
                     {% csrf_token %}
                     <input type="hidden" name="accion" value="usuario">
-                    <label>Nombre<input name="nombre" autocomplete="off" maxlength="150" required></label>
+                    <label>Nombres<input name="nombres" value="{{ request.POST.nombres|default:'' }}" autocomplete="given-name" maxlength="150" required></label>
+                    <label>Apellido paterno<input name="apellido_paterno" value="{{ request.POST.apellido_paterno|default:'' }}" autocomplete="family-name" maxlength="150" required></label>
+                    <label>Apellido materno (opcional)<input name="apellido_materno" value="{{ request.POST.apellido_materno|default:'' }}" autocomplete="off" maxlength="150"></label>
                     <label>Correo inicial<input type="email" name="correo" autocomplete="off" required></label>
                     <label>Contraseña inicial<input type="password" name="password" autocomplete="new-password" maxlength="256" minlength="8" required></label>
                     {% include 'campos_organizacion.html' %}

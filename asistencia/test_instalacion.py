@@ -24,7 +24,7 @@ class InstalacionTests(TestCase):
         self.estado.save()
         self.sede = SedeAcademica.objects.create(nombre='Sede de prueba inicial')
         self.area = AreaAcademica.objects.create(nombre='Área de prueba inicial')
-        self.datos = {'nombre':'Cliente Inicial','correo':'cliente@example.com',
+        self.datos = {'nombres':'Cliente', 'apellido_paterno':'Inicial', 'apellido_materno':'','correo':'cliente@example.com',
             'password':'Clave-inicial-segura-2026!','password2':'Clave-inicial-segura-2026!',
             'sede':self.sede.pk,'area':self.area.pk}
 
@@ -43,6 +43,8 @@ class InstalacionTests(TestCase):
         self.assertEqual(r.status_code,302,r.content)
         usuario = Usuarios.objects.get(correo='cliente@example.com')
         self.assertTrue(check_password(self.datos['password'],usuario.password_hash))
+        self.assertEqual((usuario.nombres, usuario.apellido_paterno, usuario.apellido_materno), ('Cliente','Inicial',''))
+        self.assertEqual(usuario.nombre,'Cliente Inicial')
         perfil = AccesoUsuario.objects.get(usuario=usuario)
         self.assertTrue(perfil.superusuario)
         self.assertEqual((perfil.sede_id,perfil.area_id),(self.sede.pk,self.area.pk))

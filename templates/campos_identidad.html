@@ -1,0 +1,3 @@
+<div class="form-group"><label for="nombres">Nombres</label><input id="nombres" name="nombres" value="{{ persona.nombres|default:'' }}" required maxlength="150" autocomplete="given-name"></div>
+<div class="form-group"><label for="apellido_paterno">Apellido paterno</label><input id="apellido_paterno" name="apellido_paterno" value="{{ persona.apellido_paterno|default:'' }}" required maxlength="150" autocomplete="family-name"></div>
+<div class="form-group"><label for="apellido_materno">Apellido materno (opcional)</label><input id="apellido_materno" name="apellido_materno" value="{{ persona.apellido_materno|default:'' }}" maxlength="150" autocomplete="off"></div>

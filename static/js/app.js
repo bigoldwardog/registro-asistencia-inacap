@@ -114,7 +114,10 @@ rutInput?.addEventListener('blur', () => revisarRut(true));
 form.addEventListener('reset', () => rutInput?.setCustomValidity(''));
 
 function formData() { return Object.fromEntries([...form.querySelectorAll('[data-person-field]')].map(input => [input.name, input.value.trim()])); }
-function fill(values) { for (const input of form.querySelectorAll('[data-person-field]')) input.value = values[input.name] || ''; }
+function fill(values) {
+    const datos = {...values, nombres: values.nombres || values.nombre || ''};
+    for (const input of form.querySelectorAll('[data-person-field]')) input.value = datos[input.name] || '';
+}
 function showRegistered(state, devolucionFirmada = false) {
     signatureState = state;
     form.hidden = identitySection.hidden = true;
@@ -166,8 +169,8 @@ function showForm() {
 }
 function showIdentity(profile) {
     recoveredProfile = profile;
-    const names = String(profile.nombre || '').trim().split(/\s+/);
-    const visibleName = names.length > 1 ? `${names[0]} ${names[Math.floor(names.length / 2)]}` : names[0];
+    const firstName = String(profile.nombres || profile.nombre || '').trim().split(/\s+/)[0];
+    const visibleName = [firstName, profile.apellido_paterno].filter(Boolean).join(' ');
     const email = String(profile.correo || '');
     const [local, domain] = email.split('@');
     document.getElementById('remembered-name').textContent = visibleName || 'Persona recordada';
@@ -187,7 +190,7 @@ anotherButton.addEventListener('click', () => {
     remove(successKey); remove(pendingKey); remove(`asistencia_rut_${token}`);
     submissionToken = signatureState = null;
     form.reset(); anotherButton.hidden = signatureNotice.hidden = true;
-    showForm(); form.elements.nombre.focus();
+    showForm(); form.elements.nombres.focus();
 });
 async function loadSession() {
     if (!token) { title.textContent = 'Accede mediante el QR de una actividad'; message.textContent = 'Solicita el código al anfitrión.'; return; }
@@ -221,11 +224,11 @@ async function loadSession() {
         if (!sessionIsOpen) { message.textContent = data.estado === 'PROGRAMADA' ? 'Esta actividad está programada. El registro se habilitará cuando el anfitrión la inicie.' : 'Esta sesión está cerrada y no admite nuevos registros ni firmas.'; return; }
         if (pending?.datos && pending.registro_token) {
             submissionToken = pending.registro_token; fill(pending.datos); showForm();
-            message.textContent = 'Se recuperó un envío pendiente. Puedes reintentarlo sin duplicar tu registro.';
+            message.textContent = pending.datos.nombres ? 'Se recuperó un envío pendiente. Puedes reintentarlo sin duplicar tu registro.' : 'Se recuperaron tus datos anteriores. Revisa Nombres y completa los apellidos antes de continuar.';
             return;
         }
         const profile = parse(read(profileKey));
-        if (profile?.nombre) showIdentity(profile); else showForm();
+        if (profile?.nombres || profile?.nombre) showIdentity(profile); else showForm();
     } catch (error) { message.textContent = error.message; form.hidden = true; }
 }
 form.addEventListener('submit', async event => {

@@ -29,7 +29,7 @@
 <div class="form-group"><label for="codigo">Código de configuración inicial</label><input id="codigo" name="codigo" type="password" required maxlength="100" autocomplete="off" spellcheck="false"></div>
 <button class="submit-button" type="submit">Continuar</button></form>
 {% elif modo != 'local' %}<form method="post">{% csrf_token %}
-{% if modo == 'inicial' %}<div class="form-group"><label for="nombre">Nombre</label><input id="nombre" name="nombre" required maxlength="150" autocomplete="name"></div>{% endif %}
+{% if modo == 'inicial' %}{% include "campos_identidad.html" with persona=request.POST %}{% endif %}
 {% if modo == 'inicial' %}<div class="account-organization">{% include 'campos_organizacion.html' %}</div>{% endif %}
 {% if modo != 'password' %}<div class="form-group"><label for="correo">Correo</label><input id="correo" name="correo" type="email" required autocomplete="username"></div>{% else %}<div class="form-group"><label for="actual">Contraseña actual</label><input id="actual" name="actual" type="password" required autocomplete="current-password"></div>{% endif %}
 <div class="form-group"><label for="password">{% if modo == 'password' %}Nueva contraseña{% else %}Contraseña{% endif %}</label><input id="password" name="password" type="password" required maxlength="256" autocomplete="{% if modo == 'login' %}current-password{% else %}new-password{% endif %}"></div>

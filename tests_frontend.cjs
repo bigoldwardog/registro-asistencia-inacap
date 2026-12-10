@@ -7,9 +7,9 @@ async function recovery(committed) {
     const stored = new Map(), server = new Map(); let sends = 0;
     async function browser() {
         const nodes = {}; const get = id => nodes[id] ??= element();
-        const fields = [{ name: 'nombre', value: 'Persona prueba' }, { name: 'cargo', value: 'Estudiante' }];
+        const fields = [{ name: 'nombres', value: 'Persona' }, { name: 'apellido_paterno', value: 'Prueba' }, { name: 'apellido_materno', value: '' }, { name: 'cargo', value: 'Estudiante' }];
         get('attendance-form').querySelectorAll = () => fields;
-        get('attendance-form').elements = { nombre: element() };
+        get('attendance-form').elements = { nombres: element() };
         const context = { document: { getElementById: get }, crypto: webcrypto, URLSearchParams, Uint8Array,
             window: { location: { search: '?token=sesion' } },
             localStorage: { getItem: k => stored.get(k) || null, setItem: (k, v) => stored.set(k, v), removeItem: k => stored.delete(k) },

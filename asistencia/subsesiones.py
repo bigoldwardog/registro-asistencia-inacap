@@ -1,4 +1,5 @@
 """Subsesiones consecutivas con asistencia compartida de la actividad principal."""
+from .identidad import identidad_de
 import json
 from django.db import transaction
 from django.db.models import Max
@@ -129,7 +130,7 @@ def iniciar(request,sesion_id,subsesion_id):
         firma=validar_png(datos.get('firma'))
         sub.anfitrion=anfitrion; sub.iniciada_por=request.actor; sub.fecha_inicio=timezone.now()
         sub.firma_anfitrion=firma; sub.estado='ABIERTA'
-        sub.datos_anfitrion_json=json.dumps({'nombre':anfitrion.nombre,'correo':anfitrion.correo,'telefono':anfitrion.telefono,'rut':rut},ensure_ascii=False)
+        sub.datos_anfitrion_json=json.dumps({'nombre':anfitrion.nombre,**identidad_de(anfitrion),'correo':anfitrion.correo,'telefono':anfitrion.telefono,'rut':rut},ensure_ascii=False)
         sub.save()
         auditar(request,'INICIAR_SUBSESION','sesion',sesion.pk,despues=serializar(sub))
     return JsonResponse(serializar(sub))

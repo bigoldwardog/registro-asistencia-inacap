@@ -1,3 +1,4 @@
+from .identidad import identidad_de
 import json
 import uuid
 from datetime import date, time
@@ -96,6 +97,7 @@ def datos_sesion(sesion):
 
 def datos_asistencia(asistencia):
     return dict(id=asistencia.id, nombre=asistencia.nombre_registrado,
+        nombres=asistencia.nombres_registrados, apellido_paterno=asistencia.apellido_paterno_registrado, apellido_materno=asistencia.apellido_materno_registrado,
         cargo=asistencia.cargo_registrado, rut=asistencia.rut_registrado,
         telefono=asistencia.telefono_registrado, correo=asistencia.correo_registrado,
         campos=json_guardado(asistencia.campos_participante_json, dict), estado=asistencia.estado,
@@ -149,7 +151,8 @@ def listar_asistencias(request, sesion_id):
     programacion = getattr(sesion, 'programacion', None)
     if programacion and programacion.fecha_firma:
         datos = json_guardado(programacion.datos_anfitrion_json, dict)
-        rows.insert(0, dict(id=-sesion.pk, nombre=datos.get('nombre',''), cargo='Anfitrión',
+        rows.insert(0, dict(id=-sesion.pk, nombre=datos.get('nombre',''),
+            nombres=datos.get('nombres',datos.get('nombre','')), apellido_paterno=datos.get('apellido_paterno',''), apellido_materno=datos.get('apellido_materno',''), cargo='Anfitrión',
             rut=datos.get('rut',''), correo=datos.get('correo',''), telefono=datos.get('telefono',''), campos={},
             estado='FIRMADO', fecha_registro=fecha_chile(programacion.fecha_firma), fecha_firma=fecha_chile(programacion.fecha_firma),
             tiene_firma=True, es_anfitrion=True, devolucion_firmada=False, docente_firmado=False))
@@ -272,6 +275,8 @@ def registrar_asistencia(request, token):
             asistente = Asistentes(rut=rut or None)
         asistente.rut = rut or None
         asistente.nombre = valores['nombre']
+        from .identidad import CAMPOS
+        for clave in CAMPOS: setattr(asistente, clave, valores[clave])
         asistente.correo, asistente.telefono = valores.get('correo', ''), valores.get('telefono', '')
         asistente.fecha_actualizacion = timezone.now().isoformat()
         asistente.save()
@@ -280,7 +285,8 @@ def registrar_asistencia(request, token):
             cuerpo_rut, verificador = rut.split('-')
             rut_visible = f"{int(cuerpo_rut):,}".replace(',', '.') + '-' + verificador
         a = Asistencias.objects.create(sesion=sesion, asistente=asistente,
-            nombre_registrado=valores['nombre'], rut_registrado=rut_visible, cargo_registrado=valores.get('cargo', ''),
+            nombre_registrado=valores['nombre'], nombres_registrados=valores['nombres'],
+            apellido_paterno_registrado=valores['apellido_paterno'], apellido_materno_registrado=valores['apellido_materno'], rut_registrado=rut_visible, cargo_registrado=valores.get('cargo', ''),
             correo_registrado=valores.get('correo', ''), telefono_registrado=valores.get('telefono', ''),
             campos_participante_json=json.dumps(valores, ensure_ascii=False), registro_token=envio, estado='PENDIENTE_FIRMA')
         auditar(request, 'REGISTRAR_ASISTENCIA', 'asistencia', a.id, despues={'sesion_id': sesion.id})
@@ -635,7 +641,7 @@ def iniciar_sesion(request, sesion_id):
         programacion.iniciada_por = request.actor
         programacion.firma_anfitrion = firma
         programacion.fecha_firma = ahora
-        programacion.datos_anfitrion_json = json.dumps({'nombre': anfitrion.nombre, 'rut': rut,
+        programacion.datos_anfitrion_json = json.dumps({'nombre': anfitrion.nombre, **identidad_de(anfitrion), 'rut': rut,
             'correo': anfitrion.correo, 'telefono': anfitrion.telefono, 'cargo': 'Anfitrión'}, ensure_ascii=False)
         programacion.save()
         s.anfitrion = anfitrion
