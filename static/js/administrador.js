@@ -106,9 +106,10 @@ async function exportData(format,detail=false){
     if(!ids.length){feedback.textContent='No hay sesiones para exportar.';return;}
     feedback.textContent='Preparando el archivo con asistentes y datos de la actividad…';
     try{
-        const response=await api(`/api/administrador/exportar/${format}/?sesiones=${ids.join(',')}`);
+        const general=format==='pdf' && $(detail?'detail-acta-general':'export-acta-general').checked;
+        const response=await api(`/api/administrador/exportar/${format}/?sesiones=${ids.join(',')}${general?'&acta_general=1':''}`);
         const blob=await response.blob();const url=URL.createObjectURL(blob);const link=document.createElement('a');
-        link.href=url;link.download=`registros-asistencia.${format}`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+        link.href=url;link.download=`${general?'registro-acta-general':'registros-asistencia'}.${format}`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
         feedback.textContent=format==='xlsx'?'Excel generado con datos y firmas disponibles.':'PDF generado con el documento y las firmas disponibles.';
     }catch(error){feedback.textContent=error.message;}
 }

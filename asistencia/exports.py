@@ -26,6 +26,12 @@ def texto_excel(valor):
 def exportar(request, formato):
     if formato not in ('pdf', 'xlsx'):
         raise ErrorFormulario('Formato de exportación no disponible.', 404)
+    opcion_acta = request.GET.get('acta_general', '')
+    if opcion_acta not in ('', '0', '1'):
+        raise ErrorFormulario('La opción de acta general no es válida.')
+    acta_general = opcion_acta == '1'
+    if acta_general and formato != 'pdf':
+        raise ErrorFormulario('El registro de acta general está disponible solo en PDF.')
     ids = request.GET.get('sesiones', '')
     try:
         seleccion = [int(v) for v in ids.split(',') if v]
@@ -43,13 +49,17 @@ def exportar(request, formato):
     if especiales and any(s.plantilla.nombre not in (EPP, PANOL) for s in sesiones):
         raise ErrorFormulario('Exporta pañol y EPP por separado de las demás actividades mientras se adapta su formato.', 409)
     if formato == 'pdf' or not especiales:
-        documentos = [construir_documento(s) for s in sesiones]
-        contenido = pdf_documentos(documentos) if formato == 'pdf' else xlsx_documentos(documentos)
+        if acta_general:
+            from .acta_general import pdf_actas_generales
+            contenido = pdf_actas_generales(sesiones)
+        else:
+            documentos = [construir_documento(s) for s in sesiones]
+            contenido = pdf_documentos(documentos) if formato == 'pdf' else xlsx_documentos(documentos)
         tipo = 'application/pdf' if formato == 'pdf' else 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         response = HttpResponse(contenido, content_type=tipo)
         if settings.MAX_EXPORT_BYTES and len(contenido) > settings.MAX_EXPORT_BYTES:
             raise ErrorFormulario('El documento supera el tamaño disponible en la demostración. Exporta una actividad por separado.', 413)
-        response['Content-Disposition'] = f'attachment; filename="registros-asistencia.{formato}"'
+        response['Content-Disposition'] = f'attachment; filename="{"registro-acta-general" if acta_general else "registros-asistencia"}.{formato}"'
         response['Cache-Control'] = 'private, no-store'
         return response
     headers = ['ID sesión', 'Sesión', 'Tipo', 'Anfitrión', 'Inicio (Chile)', 'Término (Chile)',

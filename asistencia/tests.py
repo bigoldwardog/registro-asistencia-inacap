@@ -860,3 +860,45 @@ class SistemaTests(TransactionTestCase):
         self.assertEqual(usuario.apellido_paterno,'');self.assertEqual(a.apellido_materno_registrado,'')
         self.assertEqual(a.campos_participante_json,'{"nombre":"original"}')
         s.programacion.refresh_from_db();self.assertEqual(bytes(s.programacion.firma_anfitrion),firma_original)
+
+
+    def test_acta_general_pdf_opcional_y_permisos(self):
+        from .acta_general import datos_acta_general
+        s=self.crear('Acta de reunión');r,_=self.registrar(s);self.firmar(r.json()['asistencia_id'])
+        datos=datos_acta_general(s)
+        self.assertEqual(datos['asistentes'][0].cargo_registrado,'Anfitrión')
+        self.assertEqual(len(datos['asistentes']),2);self.assertEqual(datos['subsesiones'],[])
+        query={'sesiones':s.pk,'acta_general':'1'}
+        r=self.h.get('/api/sesiones/exportar/pdf/',query)
+        self.assertEqual(r.status_code,200,r.content[:100]);self.assertTrue(r.content.startswith(b'%PDF'))
+        self.assertIn('registro-acta-general.pdf',r['Content-Disposition'])
+        self.assertEqual(self.o.get('/api/sesiones/exportar/pdf/',query).status_code,403)
+        self.assertEqual(self.h.get('/api/sesiones/exportar/xlsx/',query).status_code,400)
+        self.assertEqual(self.h.get('/api/sesiones/exportar/pdf/',dict(query,acta_general='incorrecto')).status_code,400)
+        from unittest.mock import patch
+        with patch('asistencia.acta_general.pdf_actas_generales',side_effect=AssertionError('No debe intervenir sin marcar la casilla')):
+            for formato in ('pdf','xlsx'):
+                r=self.h.get(f'/api/sesiones/exportar/{formato}/',{'sesiones':s.pk})
+                self.assertEqual(r.status_code,200,r.content[:100])
+        epp=self.crear(EPP)
+        self.assertEqual(self.h.get('/api/sesiones/exportar/pdf/',{'sesiones':epp.pk,'acta_general':'1'}).status_code,409)
+
+    def test_acta_general_subsesiones_y_listas_largas(self):
+        from .acta_general import datos_acta_general
+        s=self.crear('Registro de asistencia')
+        base=f'/api/sesiones/{s.pk}/subsesiones/'
+        r=self.h.post(base,{'nombre':'Segunda charla'},content_type='application/json');self.assertEqual(r.status_code,201)
+        url=base+str(r.json()['id'])+'/'
+        self.assertEqual(self.h.post(url+'iniciar/',{'anfitrion_id':self.other.pk,'rut':'22222222-2','firma':self.png},content_type='application/json').status_code,200)
+        self.assertEqual(self.h.post(url+'cerrar/').status_code,200)
+        datos=datos_acta_general(s);self.assertEqual(datos['subsesiones'][0]['nombre'],'Segunda charla')
+        self.assertTrue(datos['subsesiones'][0]['firma'])
+        self.assertEqual(s.asistencias_set.count(),0)
+        for i in range(61):
+            persona=Asistentes.objects.create(nombre=f'Persona de prueba {i+1}',telefono='',correo='')
+            a=Asistencias.objects.create(sesion=s,asistente=persona,nombre_registrado=persona.nombre,rut_registrado='',telefono_registrado='',correo_registrado='',cargo_registrado='Docente',estado='FIRMADO',fecha_firma=timezone.now().isoformat())
+            Firmas.objects.create(asistencia=a,imagen=base64.b64decode(self.png.split(',')[1]),formato='image/png')
+        s.campos_valores_json=json.dumps({'tema':'Tema largo '+('contenido de prueba '*250),'observaciones_y_acuerdos':'Acuerdo '+('observación '*350)},ensure_ascii=False);s.save(update_fields=['campos_valores_json'])
+        r=self.h.get('/api/sesiones/exportar/pdf/',{'sesiones':s.pk,'acta_general':'1'})
+        self.assertEqual(r.status_code,200,r.content[:100]);self.assertTrue(r.content.startswith(b'%PDF'))
+        self.assertEqual(len(datos_acta_general(s)['asistentes']),62)

@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=rojo-barra-roja">
     <link rel="stylesheet" href="{% static 'css/anfitrion.css' %}?v=programacion-3">
     <link rel="stylesheet" href="{% static 'css/perfil.css' %}?v=2-barra-roja">
-    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=barra-lateral-fija-1">
+    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=acta-general-1">
     <link rel="stylesheet" href="{% static 'css/subsesiones.css' %}?v=1">
 </head>
 
@@ -170,6 +170,7 @@
         </section>
 
         <div class="session-export-actions"{% if not actor.puede_exportar %} hidden{% endif %}>
+            <label class="acta-general-opcion"><input type="checkbox" id="session-acta-general"> Exportar como registro de acta general <small>(solo PDF)</small></label>
             <button type="button" class="secondary-button" data-export-format="pdf" disabled>Exportar PDF</button>
             <button type="button" class="secondary-button" data-export-format="xlsx" disabled>Exportar Excel</button>
         </div>
@@ -287,7 +288,7 @@
     </footer>
 
 
-    <script src="{% static 'js/anfitrion.js' %}?v=subsesiones-1" defer></script>
+    <script src="{% static 'js/anfitrion.js' %}?v=acta-general-1" defer></script>
 <script src="{% static 'js/inicio-actividad.js' %}?v=2" defer></script>
 <script src="{% static 'js/subsesiones.js' %}?v=1" defer></script>
 </body>

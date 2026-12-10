@@ -7,7 +7,7 @@
     <title>Panel del administrador</title>
     <link rel="stylesheet" href="{% static 'css/administrador.css' %}?v=subsesiones-1">
     <link rel="stylesheet" href="{% static 'css/perfil.css' %}?v=2-barra-roja">
-    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=barra-lateral-fija-1">
+    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=acta-general-1">
     <link rel="stylesheet" href="{% static 'css/subsesiones.css' %}?v=1">
 </head>
 
@@ -125,6 +125,7 @@
             </div>
 
             <div class="export-actions"{% if not actor.puede_exportar %} hidden{% endif %}>
+                <label class="acta-general-opcion"><input type="checkbox" id="export-acta-general"> Exportar como registro de acta general <small>(solo PDF)</small></label>
                 <button
                     type="button"
                     class="secondary-button"
@@ -190,7 +191,7 @@
 
             <dl id="detail-activity-fields"></dl>
             <section id="detalle-subsesiones" class="subsesiones-card" hidden aria-label="Subsesiones de la actividad"></section>
-            <div class="export-actions"{% if not actor.puede_exportar %} hidden{% endif %}><button class="secondary-button" type="button" id="detail-export-pdf">Exportar PDF</button><button class="secondary-button" type="button" id="detail-export-xlsx">Exportar Excel con firmas</button></div>
+            <div class="export-actions"{% if not actor.puede_exportar %} hidden{% endif %}><label class="acta-general-opcion"><input type="checkbox" id="detail-acta-general"> Exportar como registro de acta general <small>(solo PDF)</small></label><button class="secondary-button" type="button" id="detail-export-pdf">Exportar PDF</button><button class="secondary-button" type="button" id="detail-export-xlsx">Exportar Excel con firmas</button></div>
             <p id="detail-feedback" class="feedback-message" role="status" hidden></p>
 
             <div class="table-container">
@@ -219,6 +220,6 @@
 
 
     <script src="{% static 'js/subsesiones.js' %}?v=1" defer></script>
-    <script src="{% static 'js/administrador.js' %}?v=subsesiones-1" defer></script>
+    <script src="{% static 'js/administrador.js' %}?v=acta-general-1" defer></script>
 </body>
 </html>

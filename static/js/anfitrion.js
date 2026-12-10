@@ -1011,11 +1011,12 @@ for (const button of document.querySelectorAll("[data-export-format]")) {
         button.disabled = true;
         try {
             const ids = encodeURIComponent(sessionState.currentSessionId);
-            const response = await apiFetch(`/api/sesiones/exportar/${button.dataset.exportFormat}/?sesiones=${ids}`);
+            const general = button.dataset.exportFormat === 'pdf' && document.getElementById('session-acta-general').checked;
+            const response = await apiFetch(`/api/sesiones/exportar/${button.dataset.exportFormat}/?sesiones=${ids}${general ? '&acta_general=1' : ''}`);
             if (!response.ok) { const data = await response.json(); throw new Error(data.error || 'No se pudo exportar el documento.'); }
             const url = URL.createObjectURL(await response.blob());
             const enlace = document.createElement('a'); enlace.href = url;
-            enlace.download = `registros-asistencia.${button.dataset.exportFormat}`;
+            enlace.download = `${general ? 'registro-acta-general' : 'registros-asistencia'}.${button.dataset.exportFormat}`;
             enlace.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
             feedback.textContent = 'Documento generado.';
         } catch (error) { feedback.textContent = error.message; }
