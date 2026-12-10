@@ -209,6 +209,7 @@ def roles_permisos(request):
     from .permissions import PERMISOS, ALCANCES, migrar_cuentas
     migrar_cuentas()
     error = mensaje = ''
+    errores_rol = {}
     if request.method == 'POST':
         try:
             with transaction.atomic():
@@ -216,17 +217,17 @@ def roles_permisos(request):
                 if accion == 'rol':
                     nombre = request.POST.get('nombre', '').strip()
                     if not nombre or len(nombre) > 80:
-                        raise ValidationError('Indica un nombre de rol de hasta 80 caracteres.')
+                        raise ValidationError({'nombre': 'Indica un nombre de rol de hasta 80 caracteres.'})
                     rol_id = request.POST.get('rol_id')
                     rol = RolAcceso.objects.select_for_update().get(pk=rol_id) if rol_id else RolAcceso()
                     if RolAcceso.objects.filter(nombre__iexact=nombre).exclude(pk=rol.pk).exists():
-                        raise ValidationError('Ya existe un rol con ese nombre. Selecciónalo para modificarlo.')
+                        raise ValidationError({'nombre': 'Ya existe un rol con ese nombre. Selecciónalo para modificarlo.'})
                     rol.nombre = nombre
                     rol.superusuario = request.POST.get('superusuario') == 'on'
-                    for clave, _ in PERMISOS:
+                    for clave, etiqueta in PERMISOS:
                         alcance = request.POST.get(clave, 'NINGUNA')
                         if alcance not in ALCANCES:
-                            raise ValidationError('Selecciona un alcance válido para cada permiso.')
+                            raise ValidationError({clave: f'{etiqueta}: selecciona un alcance válido.'})
                         setattr(rol, clave, alcance)
                     rol.save()
                     guardar_ambitos(rol, request.POST, PERMISOS)
@@ -272,6 +273,8 @@ def roles_permisos(request):
                     raise ValidationError('Acción no disponible.')
         except ValidationError as exc:
             error = ' '.join(exc.messages)
+            if request.POST.get('accion') == 'rol':
+                errores_rol = getattr(exc, 'message_dict', {})
         except (ValueError, TypeError, RolAcceso.DoesNotExist, AccesoUsuario.DoesNotExist):
             error = 'Selecciona un usuario y un rol válidos.'
         except IntegrityError:
@@ -297,5 +300,6 @@ def roles_permisos(request):
         'sedes': SedeAcademica.objects.order_by('nombre'), 'areas': AreaAcademica.objects.order_by('nombre'),
         'usuarios_datos': list(AccesoUsuario.objects.values('usuario_id', 'rol_id', 'superusuario', 'sede_id', 'area_id')),
         'cuentas': AccesoUsuario.objects.select_related('usuario', 'rol').order_by('usuario__nombre'),
-        'error': error,
+        'error': error, 'errores_rol': errores_rol,
+        'rol_envio': ({clave: request.POST.getlist(clave) for clave in ('nombre','rol_id','superusuario', *[p[0] for p in PERMISOS], *[accion+suffix for accion,_ in PERMISOS for suffix in ('_sedes_modo','_areas_modo','_sedes','_areas')])} if error and request.POST.get('accion') == 'rol' else {}),
     })

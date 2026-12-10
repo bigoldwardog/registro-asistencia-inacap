@@ -902,3 +902,28 @@ class SistemaTests(TransactionTestCase):
         r=self.h.get('/api/sesiones/exportar/pdf/',{'sesiones':s.pk,'acta_general':'1'})
         self.assertEqual(r.status_code,200,r.content[:100]);self.assertTrue(r.content.startswith(b'%PDF'))
         self.assertEqual(len(datos_acta_general(s)['asistentes']),62)
+
+
+    def test_error_rol_indica_ambito_conserva_borrador_y_no_guarda_parcial(self):
+        from .models import RolAcceso
+        datos={'accion':'rol','nombre':'Coordinador de prueba','consultar':'TODAS','crear':'PROPIAS','crear_sedes_modo':'SELECCION'}
+        r=self.a.post('/roles-permisos/',datos)
+        self.assertContains(r,'Crear sesiones: selecciona al menos una sede')
+        self.assertContains(r,'id="rol-error"')
+        self.assertEqual(r.context['rol_envio']['nombre'],['Coordinador de prueba'])
+        self.assertIn('crear_sedes_modo',r.context['errores_rol'])
+        self.assertFalse(RolAcceso.objects.filter(nombre=datos['nombre']).exists())
+        datos['crear_sedes']=[self.sede.pk]
+        self.assertEqual(self.a.post('/roles-permisos/',datos).status_code,302)
+        self.assertTrue(RolAcceso.objects.filter(nombre=datos['nombre']).exists())
+
+    def test_error_rol_duplicado_y_edicion_no_pierden_datos(self):
+        from .models import RolAcceso
+        rol=RolAcceso.objects.get(nombre='Docente')
+        r=self.a.post('/roles-permisos/',{'accion':'rol','nombre':'Docente'})
+        self.assertContains(r,'Ya existe un rol con ese nombre.')
+        self.assertIn('nombre',r.context['errores_rol'])
+        r=self.a.post('/roles-permisos/',{'accion':'rol','rol_id':rol.pk,'nombre':'Docente corregido','consultar':'TODAS','consultar_areas_modo':'SELECCION'})
+        self.assertIn('consultar_areas_modo',r.context['errores_rol'])
+        self.assertEqual(r.context['rol_envio']['rol_id'],[str(rol.pk)])
+        rol.refresh_from_db();self.assertEqual(rol.nombre,'Docente')

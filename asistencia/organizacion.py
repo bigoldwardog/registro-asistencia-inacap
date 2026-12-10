@@ -84,23 +84,23 @@ def permite_contexto(usuario, accion, sede_id, area_id):
 
 
 def guardar_ambitos(rol, datos, acciones):
-    for accion, _ in acciones:
+    for accion, etiqueta in acciones:
         modos = {dimension: datos.get(accion + '_' + dimension + '_modo', 'PERFIL')
                  for dimension in ('sedes', 'areas')}
         if any(modo not in MODOS for modo in modos.values()):
-            raise ValidationError('Selecciona un ámbito válido para cada acción.')
+            raise ValidationError({accion+'_sedes_modo': f'{etiqueta}: selecciona un ámbito válido para sedes y áreas.'})
         regla, _ = AmbitoPermiso.objects.get_or_create(rol=rol, accion=accion)
         for dimension, modelo in (('sedes', SedeAcademica), ('areas', AreaAcademica)):
             valores = datos.getlist(accion + '_' + dimension)
             try:
                 ids = {int(valor) for valor in valores}
             except (ValueError, TypeError):
-                raise ValidationError('Selecciona sedes y áreas del catálogo.')
+                raise ValidationError({accion+'_'+dimension+'_modo': f'{etiqueta}: selecciona {dimension} del catálogo.'})
             opciones = modelo.objects.filter(pk__in=ids)
             if opciones.count() != len(ids):
-                raise ValidationError('Hay sedes o áreas que ya no existen.')
+                raise ValidationError({accion+'_'+dimension+'_modo': f'{etiqueta}: hay {dimension} seleccionadas que ya no existen.'})
             if modos[dimension] == 'SELECCION' and not ids:
-                raise ValidationError('Selecciona al menos una sede o área para el ámbito seleccionado.')
+                raise ValidationError({accion+'_'+dimension+'_modo': f'{etiqueta}: selecciona al menos '+('una sede' if dimension=='sedes' else 'un área')+' en Sedes y áreas autorizadas.'})
             setattr(regla, 'modo_' + dimension, modos[dimension])
             getattr(regla, dimension).set(opciones if modos[dimension] == 'SELECCION' else [])
         regla.save()

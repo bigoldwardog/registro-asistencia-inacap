@@ -7,8 +7,8 @@
     <title>Roles y permisos</title>
     <link rel="stylesheet" href="{% static 'css/administrador.css' %}">
     <link rel="stylesheet" href="{% static 'css/perfil.css' %}">
-    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=barra-lateral-fija-1">
-    <script src="{% static 'js/roles.js' %}?v=subseccion-activa-1" defer></script>
+    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=errores-rol-1">
+    <script src="{% static 'js/roles.js' %}?v=errores-rol-1" defer></script>
 </head>
 <body class="admin-shell">
 <header class="site-header">
@@ -69,6 +69,7 @@
                     </div>
                     </details></fieldset>
                     {% endfor %}
+                    {% if error and request.POST.accion == 'rol' %}<div id="rol-error" class="rol-error" role="alert" tabindex="-1">{{ error }}</div>{% endif %}
                     <button class="primary-button">Guardar rol</button>
                 </form>
             </section>
@@ -129,5 +130,7 @@
 </div>
 {{ roles_datos|json_script:"roles-datos" }}
 {{ usuarios_datos|json_script:"usuarios-datos" }}
+{{ rol_envio|json_script:"rol-envio" }}
+{{ errores_rol|json_script:"errores-rol" }}
 </body>
 </html>

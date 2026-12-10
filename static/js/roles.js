@@ -177,3 +177,29 @@ for (const boton of navegacionRoles) {
 }
 mostrarSeccionRoles(location.hash.slice(1) || document.querySelector('.roles-secciones').dataset.seccionInicial);
 window.addEventListener('hashchange', () => mostrarSeccionRoles(location.hash.slice(1), true));
+
+
+// Un rechazo del servidor conserva el borrador y señala el campo concreto.
+const envioRol = JSON.parse(document.getElementById('rol-envio').textContent);
+const erroresRol = JSON.parse(document.getElementById('errores-rol').textContent);
+if (Object.keys(envioRol).length) {
+    selectorRol.value = envioRol.rol_id?.[0] || '';
+    for (const control of form.elements) {
+        if (!(control.name in envioRol)) continue;
+        if (control.type === 'checkbox') control.checked = envioRol[control.name].includes(control.value);
+        else control.value = envioRol[control.name][0] || '';
+    }
+    actualizarDescripcionSuperusuario();
+    for (const selector of form.querySelectorAll('[data-ambito-modo]')) actualizarAmbito(selector);
+    mostrarSeccionRoles('configuracion');
+    for (const nombre of Object.keys(erroresRol)) {
+        const control = form.elements.namedItem(nombre);
+        if (!control || !control.setAttribute) continue;
+        control.setAttribute('aria-invalid', 'true');
+        control.setAttribute('aria-describedby', 'rol-error');
+        const detalle = control.closest('details');
+        if (detalle) detalle.open = true;
+    }
+    const aviso = document.getElementById('rol-error');
+    aviso?.focus();
+}
