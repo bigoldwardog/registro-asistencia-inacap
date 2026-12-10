@@ -6,7 +6,7 @@ Para iniciar desde PowerShell:
 
     .\INICIAR_LOCAL.ps1
 
-En el primer uso crea la cuenta administradora desde el computador del servidor:
+En una instancia vacía, genera el código privado según README.md y crea el superusuario desde cualquier dispositivo con acceso. Para probarlo desde el mismo computador:
 
     http://127.0.0.1:8000/configuracion-inicial/
 

@@ -6,7 +6,8 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.core.cache import cache
 from django.shortcuts import redirect, render
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_http_methods
+from django.views.decorators.debug import sensitive_post_parameters
 from django.db import transaction
 from .access import acceso, cuenta_configurada, firma_credencial
 from django.conf import settings
@@ -26,46 +27,71 @@ def password_valida(password):
     validate_password(password)
 
 
+@never_cache
+@require_http_methods(['GET', 'POST'])
+@sensitive_post_parameters('codigo', 'password', 'password2')
 def configuracion_inicial(request):
+    from .instalacion import (CLAVE_SESION, estado_bloqueado, cerrada, codigo_vigente,
+                             autorizada, verificar_codigo, crear_cuenta_inicial)
+    from .models import ConfiguracionInicial
+    from django.db import OperationalError
     if cuenta_configurada():
         return redirect('login')
-    if settings.HOSTED:
-        return render(request, 'cuenta.html', {'modo': 'local', 'titulo': 'Configuración inicial',
-            'error': 'La cuenta inicial del hosting se crea desde la consola con crear_superusuario_inicial.'}, status=403)
-    if request.META.get('REMOTE_ADDR') not in ('127.0.0.1', '::1'):
-        return render(request, 'cuenta.html', {'modo': 'local', 'titulo': 'Configuración inicial',
-            'error': 'Abre http://127.0.0.1:8000/configuracion-inicial/ desde el computador del servidor para crear la primera cuenta.'}, status=403)
+    estado, _ = ConfiguracionInicial.objects.get_or_create(pk=1)
+    if not codigo_vigente(estado):
+        return render(request, 'cuenta.html', {'modo': 'local', 'titulo': 'Configurar sistema',
+            'error': 'La configuración inicial no está habilitada o su código ha vencido. Solicita un código de configuración inicial al responsable de la instalación.'}, status=503)
     error = ''
-    if request.method == 'POST':
-        nombre = request.POST.get('nombre', '').strip()
-        correo = request.POST.get('correo', '').strip().lower()
-        password = request.POST.get('password', '')
-        try:
-            if not nombre or len(nombre) > 150:
-                raise ValidationError('Indica un nombre de hasta 150 caracteres.')
-            validate_email(correo)
-            sede, area = elegir_perfil(request.POST)
-            password_valida(password)
-            if password != request.POST.get('password2'):
-                raise ValidationError('Las contraseñas no coinciden.')
-            with transaction.atomic():
-                if cuenta_configurada():
-                    return redirect('login')
-                usuario, _ = Usuarios.objects.update_or_create(correo=correo, defaults={
-                    'nombre': nombre, 'rol': 'ADMINISTRADOR', 'activo': 1, 'password_hash': make_password(password)})
-                migrar_cuentas()
-                AccesoUsuario.objects.filter(superusuario=True).exclude(usuario=usuario).update(superusuario=False)
-                AccesoUsuario.objects.filter(usuario=usuario).update(sede=sede, area=area, superusuario=True)
+    status = 200
+    try:
+        if request.method == 'POST' and request.POST.get('accion') == 'verificar_codigo':
+            permiso, error, status = verificar_codigo(request.POST.get('codigo', ''))
+            if permiso:
+                request.session.cycle_key()
+                request.session[CLAVE_SESION] = permiso
+                rotate_token(request)
+                return redirect('configuracion_inicial')
+        elif request.method == 'POST':
+            if not autorizada(request.session, estado):
+                error, status = 'Valida el código de configuración inicial para continuar.', 403
+            else:
+                nombre = request.POST.get('nombre', '').strip()
+                correo = request.POST.get('correo', '').strip().lower()
+                password = request.POST.get('password', '')
+                if not nombre or len(nombre) > 150:
+                    raise ValidationError('Indica un nombre de hasta 150 caracteres.')
+                validate_email(correo)
+                sede, area = elegir_perfil(request.POST)
+                password_valida(password)
+                if password != request.POST.get('password2'):
+                    raise ValidationError('Las contraseñas no coinciden.')
+                with transaction.atomic():
+                    estado = estado_bloqueado()
+                    if cerrada(estado):
+                        return redirect('login')
+                    if not autorizada(request.session, estado):
+                        raise ValidationError('Tu autorización venció. Valida nuevamente el código de configuración inicial.')
+                    usuario = crear_cuenta_inicial(estado, nombre, correo, password, sede, area)
+                    request.actor = usuario
+                    auditar(request, 'CREAR_ADMINISTRADOR_INICIAL', 'usuario', usuario.id)
                 request.session.flush()
                 request.session['usuario_id'] = usuario.id
                 request.session['credencial_firma'] = firma_credencial(usuario)
                 rotate_token(request)
-                request.actor = usuario
-                auditar(request, 'CREAR_ADMINISTRADOR_INICIAL', 'usuario', usuario.id)
-            return redirect('administrador')
-        except ValidationError as exc:
-            error = ' '.join(exc.messages)
-    return render(request, 'cuenta.html', {'modo': 'inicial', 'titulo': 'Crear cuenta de superusuario', 'error': error, 'sedes': SedeAcademica.objects.order_by('nombre'), 'areas': AreaAcademica.objects.order_by('nombre')})
+                return redirect('administrador')
+    except ValidationError as exc:
+        error, status = ' '.join(exc.messages), 400
+    except IntegrityError:
+        if cuenta_configurada():
+            return redirect('login')
+        error, status = 'No se pudo completar el alta. Revisa tus datos e inténtalo nuevamente.', 409
+    except OperationalError as exc:
+        if 'locked' not in str(exc).lower():
+            raise
+        error, status = 'Hay otra configuración en curso. Espera unos segundos y vuelve a intentar.', 503
+    modo = 'inicial' if autorizada(request.session, estado) else 'activacion'
+    return render(request, 'cuenta.html', {'modo': modo, 'titulo': 'Crear cuenta de superusuario' if modo == 'inicial' else 'Configurar sistema',
+        'error': error, 'sedes': SedeAcademica.objects.order_by('nombre'), 'areas': AreaAcademica.objects.order_by('nombre')}, status=status)
 
 
 def login(request):

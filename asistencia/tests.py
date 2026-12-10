@@ -210,14 +210,12 @@ class SistemaTests(TransactionTestCase):
         self.host.refresh_from_db()
         self.assertEqual(self.host.telefono, '')
 
-    def test_configuracion_inicial_solo_local_y_una_vez(self):
+    def test_cuentas_desactivadas_no_reabren_configuracion_inicial(self):
         Usuarios.objects.update(activo=0)
-        self.assertEqual(self.client.get('/configuracion-inicial/', REMOTE_ADDR='192.168.1.10').status_code, 403)
-        result = self.client.post('/configuracion-inicial/', {'nombre': 'Inicial', 'correo': 'inicial@example.com', 'password': 'Cuenta-inicial-segura-2026!', 'password2': 'Cuenta-inicial-segura-2026!', 'sede': self.sede.id, 'area': self.area.id}, REMOTE_ADDR='127.0.0.1')
-        self.assertEqual(result.status_code, 302)
-        from .models import AccesoUsuario
-        self.assertTrue(AccesoUsuario.objects.get(usuario__correo='inicial@example.com').superusuario)
-        self.assertEqual(self.client.get('/configuracion-inicial/').status_code, 302)
+        self.assertEqual(self.client.get('/configuracion-inicial/', REMOTE_ADDR='192.168.1.10').status_code, 302)
+        self.assertEqual(self.client.get('/ingresar/').status_code, 200)
+        self.assertEqual(self.client.post('/configuracion-inicial/', {'nombre':'Intruso'}).status_code,302)
+        self.assertEqual(Usuarios.objects.count(),3)
 
     def test_csrf_publico_y_privado(self):
         s = self.crear(); c = Client(enforce_csrf_checks=True)
@@ -716,5 +714,5 @@ class SistemaTests(TransactionTestCase):
         Usuarios.objects.update(activo=0)
         with override_settings(HOSTED=True):
             respuesta = self.client.get('/configuracion-inicial/',REMOTE_ADDR='127.0.0.1')
-        self.assertEqual(respuesta.status_code,403)
-        self.assertContains(respuesta,'crear_superusuario_inicial',status_code=403)
+        self.assertEqual(respuesta.status_code,302)
+        self.assertEqual(respuesta.url,'/ingresar/')

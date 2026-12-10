@@ -1,7 +1,6 @@
 from functools import wraps
 from django.utils.crypto import salted_hmac, constant_time_compare
 
-from django.contrib.auth.hashers import identify_hasher
 from django.http import JsonResponse
 from django.shortcuts import redirect
 
@@ -23,13 +22,8 @@ def usuario_actual(request):
 
 
 def cuenta_configurada():
-    for usuario in Usuarios.objects.filter(activo=1):
-        try:
-            identify_hasher(usuario.password_hash)
-            return True
-        except ValueError:
-            continue
-    return False
+    from .models import ConfiguracionInicial
+    return Usuarios.objects.exists() or ConfiguracionInicial.objects.filter(pk=1, completada_en__isnull=False).exists()
 
 
 def acceso(admin=False, pagina=False, permiso=None):

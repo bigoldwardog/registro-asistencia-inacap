@@ -15,7 +15,7 @@ La galería conserva las capturas de la primera versión y muestra la interfaz a
 ## Primer uso en este computador
 
 1. Desde la carpeta del proyecto ejecuta `./INICIAR_LOCAL.ps1` en PowerShell.
-2. En el computador del servidor abre http://127.0.0.1:8000/configuracion-inicial/ y crea tu cuenta administradora. No existe una contraseña predeterminada. Este formulario solo funciona desde el servidor y deja de estar disponible al crear la primera cuenta.
+2. Para una instancia vacía, genera el código privado con el comando indicado abajo. Abre `/ingresar/` o `/configuracion-inicial/` desde cualquier dispositivo que tenga acceso a la web, valida el código y crea tu superusuario. No existe una cuenta ni contraseña predeterminada.
 3. El administrador puede abrir el panel del anfitrión y crear actividades.
 4. Abre el panel mediante la IP de la red que muestra el iniciador y accede con tu cuenta. Genera el QR y descarga el afiche PDF desde esa dirección para que los celulares de la misma red puedan abrir el formulario.
 
@@ -132,7 +132,7 @@ Ejecuta `python manage.py preparar_sistema` al actualizar: aplica la tabla de pr
 
 ## Integridad y demostración en Vercel
 
-La instalación local conserva SQLite. El despliegue preparado para Vercel exige PostgreSQL externo, secretos de entorno y un dominio público estable para los QR. No se publica la base local ni se crean cuentas de ejemplo. El formulario público de configuración inicial queda bloqueado en hosting; la primera cuenta se crea mediante un comando privado.
+La instalación local conserva SQLite. El despliegue preparado para Vercel exige PostgreSQL externo, secretos de entorno y un dominio público estable para los QR. No se publica la base local ni se crean cuentas de ejemplo. La configuración inicial por navegador exige un código privado, también en hosting. El cliente crea sus propias credenciales desde cualquier dispositivo; después se cierra permanentemente el alta inicial.
 
 Consulta la [guía de despliegue](docs/DESPLIEGUE_VERCEL.md) y el [registro de revisión](docs/AUDITORIA-2026-11-18.md). La configuración y las pruebas locales están preparadas. La base Neon ya fue inicializada y probada con PostgreSQL real; falta crear y desplegar el proyecto Vercel y comprobarlo desde teléfonos externos.
 
@@ -144,3 +144,20 @@ Consulta la [guía de despliegue](docs/DESPLIEGUE_VERCEL.md) y el [registro de r
 Preparar es repetible: inicializa las tablas originales, aplica migraciones y restricciones de relaciones, crea la caché compartida y carga catálogos. Auditar es de solo lectura y comprueba referencias y estados incoherentes. Cambiar o restablecer una contraseña invalida las otras sesiones abiertas. Las respuestas privadas no se almacenan en caché del navegador.
 
 Las variables de `.env.example` son una referencia: el proyecto no carga ese archivo automáticamente. En hosting se configuran en Vercel; para ejecutar comandos de preparación se establecen en el entorno local. Las firmas permanecen en la base de datos. En Vercel las exportaciones tienen un límite preventivo de 4 MB; si se supera, exporta una actividad por separado.
+
+
+## Código de configuración inicial
+
+Primero prepara el esquema (`python manage.py preparar_sistema`). El responsable del despliegue genera un código para esa base vacía y se lo entrega al cliente de forma privada:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py generar_codigo_instalacion --salida "$env:USERPROFILE\codigo-configuracion-inicial.txt"
+```
+
+El archivo debe ser nuevo, estar fuera de la carpeta del proyecto y guardarse de forma privada. El comando no muestra el código en los logs y guarda únicamente su hash en la base. El código usa 128 bits aleatorios, vence en 72 horas y puede ajustarse con `--horas` de 1 a 168. Para reemplazar uno vencido, vuelve a ejecutar el comando con otro archivo de salida; el código anterior y sus autorizaciones dejan de servir. Elimínalo de forma segura cuando ya no se necesite.
+
+El cliente abre `https://SU-DOMINIO/configuracion-inicial/`, introduce el código y tiene diez minutos para completar nombre, sede, área, correo y contraseña. No necesita acceso al computador del servidor. Diez intentos incorrectos bloquean la verificación diez minutos; el contador se comparte en la base. El código no se envía en la URL. Usa HTTPS en producción.
+
+La creación de cuenta, su perfil de superusuario y la marca de instalación completada son una transacción. Un bloqueo sobre la fila única serializa el alta en PostgreSQL; el código se borra al completarla. Las instalaciones que ya tienen cuentas quedan cerradas al aplicar la migración 0007, incluso si están desactivadas. Desactivar o eliminar cuentas después, reiniciar, rotar el código de la aplicación o redesplegar no reabre el asistente. Una recuperación de acceso no utiliza este código; usa `recuperar_usuario`.
+
+Se conserva `crear_superusuario_inicial` como alternativa privada de consola para el operador, pero no es necesaria para el cliente. También cierra el asistente de forma permanente. No ejecutes un generador de código sobre la demo existente: ya tiene superusuario. Este cambio no borra ni reemplaza sus datos.

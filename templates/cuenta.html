@@ -9,7 +9,12 @@
 </header>
 <main class="container"><section class="attendance-card"><p class="event-label">Acceso al sistema</p><h2>{{ titulo }}</h2>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}{% if mensaje %}<p role="status">{{ mensaje }}</p>{% endif %}
-{% if modo != 'local' %}<form method="post">{% csrf_token %}
+{% if modo == 'activacion' %}
+<p>Introduce el código privado recibido con el sistema para crear la primera cuenta de superusuario.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="accion" value="verificar_codigo">
+<div class="form-group"><label for="codigo">Código de configuración inicial</label><input id="codigo" name="codigo" type="password" required maxlength="100" autocomplete="off" spellcheck="false"></div>
+<button class="submit-button" type="submit">Continuar</button></form>
+{% elif modo != 'local' %}<form method="post">{% csrf_token %}
 {% if modo == 'inicial' %}<div class="form-group"><label for="nombre">Nombre</label><input id="nombre" name="nombre" required maxlength="150" autocomplete="name"></div>{% endif %}
 {% if modo == 'inicial' %}{% include 'campos_organizacion.html' %}{% endif %}
 {% if modo != 'password' %}<div class="form-group"><label for="correo">Correo</label><input id="correo" name="correo" type="email" required autocomplete="username"></div>{% else %}<div class="form-group"><label for="actual">Contraseña actual</label><input id="actual" name="actual" type="password" required autocomplete="current-password"></div>{% endif %}

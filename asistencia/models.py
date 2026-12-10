@@ -237,3 +237,15 @@ class ProgramacionSesion(models.Model):
     firma_anfitrion = models.BinaryField(null=True, blank=True)
     datos_anfitrion_json = models.TextField(default='{}')
     fecha_firma = models.DateTimeField(null=True, blank=True)
+
+
+class ConfiguracionInicial(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    completada_en = models.DateTimeField(null=True, blank=True)
+    codigo_hash = models.CharField(max_length=256, blank=True, default='')
+    codigo_vence_en = models.DateTimeField(null=True, blank=True)
+    intentos = models.PositiveSmallIntegerField(default=0)
+    bloqueada_hasta = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(id=1), name='configuracion_inicial_unica')]

@@ -37,14 +37,15 @@ Desde el entorno virtual local, establecer las mismas variables de producción y
 
 El comando crea las tablas originales y de Django, catálogos y caché compartida. Se puede repetir sin borrar cuentas ni firmas. No usar `seed.sql`. Las migraciones se ejecutan como paso explícito, nunca al importar la aplicación ni durante solicitudes o builds concurrentes. Guardar un respaldo antes de actualizar una base con datos.
 
-Consultar los identificadores del catálogo desde Django y crear la primera cuenta con su sede y área reales:
+Genera un código de configuración inicial para la instancia vacía, con las mismas variables de la base de destino en tu entorno privado:
 
 ```powershell
-.\.venv\Scripts\python.exe manage.py shell -c "from asistencia.models import SedeAcademica, AreaAcademica; print(list(SedeAcademica.objects.values_list('id','nombre'))); print(list(AreaAcademica.objects.values_list('id','nombre')))"
-.\.venv\Scripts\python.exe manage.py crear_superusuario_inicial --nombre "Nombre Apellido" --correo "admin@ejemplo.cl" --sede-id 1 --area-id 1
+.\.venv\Scripts\python.exe manage.py generar_codigo_instalacion --salida "$env:USERPROFILE\codigo-configuracion-inicial.txt"
 ```
 
-Sustituir los ejemplos por datos elegidos. El comando pide la contraseña sin mostrarla y rechaza ejecutarse si ya existe alguna cuenta. No dejar `INITIAL_ADMIN_PASSWORD` en Vercel. La configuración inicial por navegador no está habilitada en hosting.
+Entrega el código al cliente de forma privada. Él abre `https://SU-DOMINIO/configuracion-inicial/` desde su dispositivo, valida el código y elige sus datos, sede, área y contraseña. El código vence en 72 horas y se consume al crear el primer superusuario. Las actualizaciones no reabren el asistente; las instalaciones que ya tienen cuentas quedan cerradas por la migración 0007. No generar códigos ni borrar usuarios de la demo existente.
+
+La alternativa `crear_superusuario_inicial` permanece disponible para el operador que prefiera consola. No dejar `INITIAL_ADMIN_PASSWORD` en Vercel. La recuperación de una cuenta existente se hace con `recuperar_usuario`.
 
 ## Despliegue y comprobación
 
@@ -68,4 +69,4 @@ Fuentes: [Django en Vercel](https://vercel.com/docs/frameworks/full-stack/django
 
 La herramienta oficial Neon 9.6.0 quedó autenticada y vinculada a production. `.env.local` conserva las conexiones agrupada y directa y la clave privada Django, excluidas de Git. Se usa psycopg 3, conexiones sin persistencia entre solicitudes, comprobación de salud y cursores del servidor deshabilitados para el pooler. La conexión directa se utilizó para inicializar; la agrupada fue comprobada con login y caché. No se agregó autenticación ni servicios de IA a la aplicación.
 
-El alta privada del superusuario sigue pendiente de elegir sus datos. La base principal contiene cero cuentas, actividades, asistentes, asistencias y firmas. No ejecutar de nuevo una inicialización si solo se necesita arrancar la web; las futuras actualizaciones del esquema se preparan explícitamente.
+La demo fue activada posteriormente y probada en clase, según lo confirmado por el usuario. Los recuentos vacíos de noviembre corresponden a la verificación anterior a su activación; no describen su contenido actual. No ejecutar de nuevo una inicialización si solo se necesita arrancar la web; las futuras actualizaciones del esquema se preparan explícitamente.
