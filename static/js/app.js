@@ -16,6 +16,9 @@ let signatureState = null;
 let recoveredProfile = null;
 let entregaEpp = false;
 let firmaTipo = 'asistencia';
+let subsesionFirmando = null;
+let devolucionPrincipalFirmada = false;
+let consultandoConfirmaciones = false;
 let firmando = false;
 const canvas = document.getElementById('participant-signature');
 const firmaBoton = document.getElementById('submit-participant-signature');
@@ -118,8 +121,11 @@ function fill(values) {
     const datos = {...values, nombres: values.nombres || values.nombre || ''};
     for (const input of form.querySelectorAll('[data-person-field]')) input.value = datos[input.name] || '';
 }
-function showRegistered(state, devolucionFirmada = false) {
+function showRegistered(state, devolucionFirmada = devolucionPrincipalFirmada) {
     signatureState = state;
+    devolucionPrincipalFirmada=devolucionFirmada;
+    subsesionFirmando = null;
+    document.getElementById('cancel-subsession-signature').hidden=true;
     form.hidden = identitySection.hidden = true;
     anotherButton.hidden = !sessionIsOpen;
     const firmada = state === 'FIRMADO';
@@ -135,6 +141,7 @@ function showRegistered(state, devolucionFirmada = false) {
     message.textContent = firmada
         ? devolucionFirmada ? 'Recepción y devolución firmadas.' : entregaEpp ? 'La recepción de EPP quedó firmada.' : 'Tu asistencia está registrada y firmada.'
         : sessionIsOpen ? 'Tus datos están registrados. Firma desde este dispositivo.' : 'Tu registro quedó pendiente de firma y la sesión ya está cerrada.';
+    if(firmada) refrescarConfirmaciones();
 }
 devolucionBoton?.addEventListener('click', () => {
     firmaTipo = 'devolucion';
@@ -148,19 +155,23 @@ firmaBoton?.addEventListener('click', async () => {
     const tipo = firmaTipo;
     firmando = firmaBoton.disabled = limpiarFirma.disabled = anotherButton.disabled = true;
     try {
-        const response = await fetch(`/api/sesiones/${encodeURIComponent(token)}/asistencias/firma/`, {
+        const destino=subsesionFirmando;
+        const endpoint=destino ? `/api/sesiones/${encodeURIComponent(token)}/subsesiones/${destino.id}/firma/` : `/api/sesiones/${encodeURIComponent(token)}/asistencias/firma/`;
+        const response = await fetch(endpoint, {
             method: 'POST',
             headers: {'Content-Type':'application/json', 'X-CSRFToken':form.querySelector('[name="csrfmiddlewaretoken"]').value},
-            body: JSON.stringify({registro_token:submissionToken, tipo, firma:canvas.toDataURL('image/png')}),
+            body: JSON.stringify({registro_token:submissionToken, tipo:destino?.tipo||tipo, firma:canvas.toDataURL('image/png')}),
         });
         if (response.status === 403) throw new Error('Recarga la página para recuperar tu registro.');
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'No se pudo guardar la firma.');
-        showRegistered(data.estado, data.devolucion_firmada);
+        showRegistered(data.estado||signatureState, data.devolucion_firmada ?? devolucionPrincipalFirmada);
+        if(destino)message.textContent='Confirmación guardada. Tu firma de asistencia principal se conserva.';
     } catch (error) {
         message.textContent = error.message;
     } finally {
         firmando = firmaBoton.disabled = limpiarFirma.disabled = anotherButton.disabled = false;
+        refrescarConfirmaciones();
     }
 });
 function showForm() {
@@ -188,7 +199,9 @@ document.getElementById('forget-profile').addEventListener('click', () => {
 anotherButton.addEventListener('click', () => {
     if (!sessionIsOpen || firmando) return;
     remove(successKey); remove(pendingKey); remove(`asistencia_rut_${token}`);
-    submissionToken = signatureState = null;
+    submissionToken = signatureState = subsesionFirmando = null;
+    devolucionPrincipalFirmada=false;
+    document.getElementById('subsession-confirmations').hidden=true;
     form.reset(); anotherButton.hidden = signatureNotice.hidden = true;
     showForm(); form.elements.nombres.focus();
 });
@@ -261,3 +274,52 @@ form.addEventListener('submit', async event => {
     } finally { submitButton.disabled = false; }
 });
 loadSession();
+
+
+async function refrescarConfirmaciones(){
+    if(!submissionToken||signatureState!=='FIRMADO'||firmando||consultandoConfirmaciones||subsesionFirmando)return;
+    consultandoConfirmaciones=true;
+    const identificador=submissionToken;
+    try{
+        const r=await fetch(`/api/sesiones/${encodeURIComponent(token)}/asistencias/consultar/`,{
+            method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':form.querySelector('[name="csrfmiddlewaretoken"]').value},body:JSON.stringify({registro_token:submissionToken})});
+        if(!r.ok)return;
+        const datos=await r.json();
+        if(submissionToken!==identificador||subsesionFirmando||firmando||signatureState!=='FIRMADO')return;
+        const lista=document.getElementById('subsession-confirmations');lista.replaceChildren();lista.hidden=!(datos.confirmaciones||[]).length;
+        for(const sub of datos.confirmaciones||[]){
+            const card=document.createElement('div');card.className='confirmaciones-subsesion';
+            const title=document.createElement('h3');title.textContent=sub.nombre;card.append(title);
+            const info=document.createElement('p');info.textContent=sub.plantilla;card.append(info);
+            for(const [nombre,valor] of Object.entries(sub.campos||{})){
+                if(!valor)continue;const p=document.createElement('p');p.textContent=nombre.replaceAll('_',' ')+': '+valor;card.append(p);
+            }
+            for(const [tipo,label,firmada,habilitada] of [['DEVOLUCION','devolución',sub.devolucion,true]]){
+                const texto=document.createElement('p');texto.textContent=firmada?`${label}: firmada el ${new Date(firmada).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short',hour12:true})}`:`${label}: pendiente`;card.append(texto);
+                if(!firmada&&sub.puede_firmar&&habilitada){
+                    const b=document.createElement('button');b.type='button';b.className='submit-button';b.textContent='Confirmar '+label;
+                    b.addEventListener('click',()=>{
+                        if(firmando)return;
+                        subsesionFirmando={id:sub.id,tipo};limpiarLienzo();
+                        firmaTitulo.textContent=`Confirmar ${label}: ${sub.nombre}`;
+                        signatureNotice.hidden=false;firmaControles.hidden=false;devolucionBoton.hidden=true;lista.hidden=true;
+                        document.getElementById('cancel-subsession-signature').hidden=false;
+                        message.textContent='Firma únicamente cuando hayas devuelto los elementos de esta subsesión.';
+                        signatureNotice.scrollIntoView?.({behavior:'smooth',block:'start'});
+                    });card.append(b);
+                }
+            }
+            if(!sub.puede_firmar){const p=document.createElement('p');p.textContent=sub.estado==='PROGRAMADA'?'Disponible cuando se inicie la subsesión.':'La subsesión está cerrada.';card.append(p);}
+            lista.append(card);
+        }
+    }catch{/* La consulta se reintenta sin alterar el registro ni la firma en curso. */}
+    finally{consultandoConfirmaciones=false;}
+}
+window.setInterval?.(()=>{if(!document.hidden)refrescarConfirmaciones();},15000);
+document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)refrescarConfirmaciones();});
+
+document.getElementById('cancel-subsession-signature')?.addEventListener('click',()=>{
+    if(firmando)return;
+    if(tieneTrazo&&!window.confirm('¿Descartar la firma que todavía no guardaste?'))return;
+    showRegistered(signatureState);
+});

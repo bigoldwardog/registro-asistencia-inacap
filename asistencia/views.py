@@ -181,7 +181,8 @@ def consultar_asistencia_existente(request, token):
     if not envio:
         raise ErrorFormulario('Se necesita el identificador del registro.')
     a = Asistencias.objects.filter(sesion=sesion, registro_token=envio).first()
-    response = JsonResponse({'registrada': a is not None, 'estado': a.estado if a else None,
+    from .subsesiones import confirmaciones_dispositivo
+    response = JsonResponse({'confirmaciones':confirmaciones_dispositivo(sesion,a), 'registrada': a is not None, 'estado': a.estado if a else None,
         'devolucion_firmada': bool(a and FirmasDevolucion.objects.filter(asistencia=a).exists())})
     response['Cache-Control'] = 'no-store'
     return response

@@ -100,21 +100,26 @@ async function openSessionDetail(session){
     }catch(error){if (currentDetail === session) $('detail-feedback').textContent=error.message;}
 }
 $('back-to-history').addEventListener('click', () => showSessionView(sessionView));
-async function exportData(format,detail=false){
+async function exportData(format,detail=false,general=false,firmas="1"){
     const ids=detail&&currentDetail?[currentDetail.id]:filteredSessions.map(s=>s.id);
     const feedback=detail?$('detail-feedback'):$('export-feedback');feedback.hidden=false;
     if(!ids.length){feedback.textContent='No hay sesiones para exportar.';return;}
     feedback.textContent='Preparando el archivo con asistentes y datos de la actividad…';
     try{
-        const general=format==='pdf' && $(detail?'detail-acta-general':'export-acta-general').checked;
-        const response=await api(`/api/administrador/exportar/${format}/?sesiones=${ids.join(',')}${general?'&acta_general=1':''}`);
+        const response=await api(`/api/administrador/exportar/${format}/?sesiones=${ids.join(',')}&firmas=${firmas}${general?'&acta_general=1':''}`);
         const blob=await response.blob();const url=URL.createObjectURL(blob);const link=document.createElement('a');
-        link.href=url;link.download=`${general?'registro-acta-general':'registros-asistencia'}.${format}`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-        feedback.textContent=format==='xlsx'?'Excel generado con datos y firmas disponibles.':'PDF generado con el documento y las firmas disponibles.';
+        link.href=url;link.download=`${general?'registro-acta-general':'registros-asistencia'}-${firmas==='0'?'sin-firmas':'con-firmas'}.${format}`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+        feedback.textContent=`Documento generado ${firmas==='0'?'sin':'con'} firmas.`;
     }catch(error){feedback.textContent=error.message;}
 }
-$('export-pdf').addEventListener('click',()=>exportData('pdf'));$('export-xlsx').addEventListener('click',()=>exportData('xlsx'));
-$('detail-export-pdf').addEventListener('click',()=>exportData('pdf',true));$('detail-export-xlsx').addEventListener('click',()=>exportData('xlsx',true));
+for(const button of document.querySelectorAll('[data-export-format]')){
+    button.addEventListener('click',async()=>{
+        if(button.disabled)return;
+        button.disabled=true;
+        try{await exportData(button.dataset.exportFormat,button.dataset.exportDetail==='true',button.dataset.actaGeneral==='1',button.dataset.exportFirmas);}
+        finally{button.disabled=false;}
+    });
+}
 $('admin-load-audit').addEventListener('click',async()=>{
     if(!currentDetail)return;const id=currentDetail.id,results=$('admin-audit-results');results.textContent='Cargando…';
     try{const data=await(await api(`/api/sesiones/${id}/historial/`)).json();if(currentDetail?.id!==id)return;results.replaceChildren();

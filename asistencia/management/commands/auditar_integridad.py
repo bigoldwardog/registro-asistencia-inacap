@@ -41,6 +41,14 @@ class Command(BaseCommand):
             if sub.sesion.estado=='CERRADA' and sub.estado!='CERRADA': problemas.append(f'Subsesión {sub.pk}: cierre principal con subsesiones pendientes')
             if sub.fecha_inicio and not sub.firma_anfitrion: problemas.append(f'Subsesión {sub.pk}: falta firma del anfitrión')
             if sub.fecha_inicio and sub.fecha_cierre and sub.fecha_cierre<sub.fecha_inicio: problemas.append(f'Subsesión {sub.pk}: cierre anterior al inicio')
+        from asistencia.models import FirmaSubSesion
+        for f in FirmaSubSesion.objects.select_related('subsesion','asistencia'):
+            if f.subsesion.sesion_id != f.asistencia.sesion_id:
+                problemas.append(f'Firma de subsesión {f.pk}: participante de otra actividad')
+            if f.asistencia.estado != 'FIRMADO' or not Firmas.objects.filter(asistencia=f.asistencia).exists():
+                problemas.append(f'Firma de subsesión {f.pk}: falta firma de asistencia principal')
+            if not f.subsesion.fecha_inicio or f.fecha_creacion < f.subsesion.fecha_inicio:
+                problemas.append(f'Firma de subsesión {f.pk}: anterior al inicio')
         for p in ProgramacionSesion.objects.all():
             if p.contempla_subsesiones != p.sesion.subsesiones.exists(): problemas.append(f'Actividad {p.sesion_id}: indicador de subsesiones inconsistente')
         from asistencia.identidad import CAMPOS, nombre_completo

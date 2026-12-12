@@ -6,16 +6,16 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Table, TableStyle, Image, Spacer, PageBreak
 from reportlab.lib.utils import ImageReader
-from .documentos import FORMATOS, construir_documento, fecha, seguro
+from .documentos import FORMATOS, construir_documento, fecha, seguro, recortar_firma
 from .domain import fecha_chile, json_guardado
 from datetime import datetime
 
 ANCHO = letter[0] - 71 - 65
 
 
-def datos_acta_general(sesion):
+def datos_acta_general(sesion, incluir_firmas=True):
     # Reutiliza la lista y las firmas oficiales, incluido el anfitrión en primera posición.
-    documento = construir_documento(sesion)
+    documento = construir_documento(sesion, incluir_firmas=incluir_firmas)
     valores = json_guardado(sesion.campos_valores_json, dict)
     contexto = getattr(sesion, 'contexto', None)
     programacion = getattr(sesion, 'programacion', None)
@@ -42,14 +42,14 @@ def datos_acta_general(sesion):
         subs.append({'nombre': sub.nombre,
             'anfitrion': identidad.get('nombre') or (sub.anfitrion_previsto.nombre if sub.anfitrion_previsto else 'Por confirmar'),
             'inicio': sub.fecha_inicio, 'cierre': sub.fecha_cierre,
-            'firma': bytes(sub.firma_anfitrion) if sub.firma_anfitrion else None})
+            'firma': bytes(sub.firma_anfitrion) if incluir_firmas and sub.firma_anfitrion else None})
     return {**documento, 'valores': valores, 'inicio': inicio,
         'sede': contexto.sede.nombre if contexto else valores.get('sede', ''),
         'area': contexto.area.nombre if contexto else valores.get('area_o_tematica', ''),
         'temas': temas, 'observaciones': observaciones, 'subsesiones': subs}
 
 
-def pdf_actas_generales(sesiones):
+def pdf_actas_generales(sesiones, incluir_firmas=True):
     salida = io.BytesIO()
     normal = ParagraphStyle('acta', fontName='Helvetica', fontSize=9, leading=12, spaceAfter=0, wordWrap='CJK')
     blanco = ParagraphStyle('banda', parent=normal, fontName='Helvetica-Bold', textColor=colors.white)
@@ -58,6 +58,7 @@ def pdf_actas_generales(sesiones):
     def texto(valor, estilo=normal):
         return Paragraph(escape(seguro(valor)).replace('\n', '<br/>'), estilo)
     def firma(datos):
+        datos=recortar_firma(datos)
         reader=ImageReader(io.BytesIO(datos));w,h=reader.getSize();escala=min(90/w,32/h)
         return Image(io.BytesIO(datos),width=w*escala,height=h*escala,hAlign='CENTER')
     def tabla(filas, anchos, repetir=0, comandos=(), alturas=None):
@@ -74,7 +75,7 @@ def pdf_actas_generales(sesiones):
     def hora(valor):
         return datetime.fromisoformat(fecha_chile(valor)).strftime('%H:%M') if valor else 'Por registrar'
     for indice,sesion in enumerate(sesiones):
-        d=datos_acta_general(sesion)
+        d=datos_acta_general(sesion,incluir_firmas=incluir_firmas)
         if indice:contenido.append(PageBreak())
         logo=Image(str(FORMATOS/'logo-acta-general.png'),width=115,height=29)
         titulo_tipo='Acta de evento' if d['subsesiones'] else sesion.plantilla.nombre
@@ -108,6 +109,16 @@ def pdf_actas_generales(sesiones):
         if firmadas:
             banda('FIRMAS DE ANFITRIONES DE ACTIVIDADES')
             tabla([[texto('Actividad'),texto('Anfitrión'),texto('Firma')]]+[[texto(s['nombre']),texto(s['anfitrion']),firma(s['firma'])] for s in firmadas],[.4,.36,.24],repetir=1)
+        if sesion.subsesiones.filter(plantilla__isnull=False).exists():
+            from .documentos import bloques_subsesiones
+            contenido.append(PageBreak())
+            for bloque in bloques_subsesiones(sesion,incluir_firmas):
+                if bloque['tipo']=='pagina': contenido.append(PageBreak())
+                elif bloque['tipo']=='titulo': banda(bloque['texto'])
+                elif bloque['tipo']=='parrafo': contenido.extend([texto(bloque['texto']),Spacer(1,8)])
+                else:
+                    filas=[[firma(v['imagen']) if isinstance(v,dict) else texto(v) for v in fila] for fila in bloque['filas']]
+                    tabla(filas,bloque['anchos'],repetir=1 if bloque['cabecera'] else 0)
     def pie(canvas,doc):
         canvas.saveState();canvas.drawImage(str(FORMATOS/'pie-acta-general.png'),0,0,width=letter[0],height=31,mask='auto')
         canvas.setFont('Helvetica',7);canvas.drawRightString(letter[0]-65,38,f'Página {doc.page}');canvas.restoreState()

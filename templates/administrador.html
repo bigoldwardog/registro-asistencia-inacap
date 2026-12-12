@@ -7,7 +7,7 @@
     <title>Panel del administrador</title>
     <link rel="stylesheet" href="{% static 'css/administrador.css' %}?v=subsesiones-1">
     <link rel="stylesheet" href="{% static 'css/perfil.css' %}?v=2-barra-roja">
-    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=acta-general-1">
+    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=entregas-exportaciones-1">
     <link rel="stylesheet" href="{% static 'css/subsesiones.css' %}?v=1">
 </head>
 
@@ -125,22 +125,11 @@
             </div>
 
             <div class="export-actions"{% if not actor.puede_exportar %} hidden{% endif %}>
-                <label class="acta-general-opcion"><input type="checkbox" id="export-acta-general"> Exportar como registro de acta general <small>(solo PDF)</small></label>
-                <button
-                    type="button"
-                    class="secondary-button"
-                    id="export-pdf"
-                >
-                    Exportar PDF
-                </button>
-
-                <button
-                    type="button"
-                    class="secondary-button"
-                    id="export-xlsx"
-                >
-                    Exportar Excel
-                </button>
+<button type="button" class="secondary-button" data-export-format="pdf" data-export-firmas="1" data-acta-general="1" id="export-acta-general" data-export-detail="false">Exportar como registro de acta general</button>
+<button type="button" class="secondary-button" data-export-format="xlsx" data-export-firmas="1" id="export-xlsx" data-export-detail="false">Exportar Excel con firmas</button>
+<button type="button" class="secondary-button" data-export-format="xlsx" data-export-firmas="0" id="export-xlsx-sin-firmas" data-export-detail="false">Exportar Excel sin firmas</button>
+<button type="button" class="secondary-button" data-export-format="pdf" data-export-firmas="1" id="export-pdf" data-export-detail="false">Exportar PDF con firmas</button>
+<button type="button" class="secondary-button" data-export-format="pdf" data-export-firmas="0" id="export-pdf-sin-firmas" data-export-detail="false">Exportar PDF sin firmas</button>
             </div>
 
             <p
@@ -191,7 +180,11 @@
 
             <dl id="detail-activity-fields"></dl>
             <section id="detalle-subsesiones" class="subsesiones-card" hidden aria-label="Subsesiones de la actividad"></section>
-            <div class="export-actions"{% if not actor.puede_exportar %} hidden{% endif %}><label class="acta-general-opcion"><input type="checkbox" id="detail-acta-general"> Exportar como registro de acta general <small>(solo PDF)</small></label><button class="secondary-button" type="button" id="detail-export-pdf">Exportar PDF</button><button class="secondary-button" type="button" id="detail-export-xlsx">Exportar Excel con firmas</button></div>
+            <div class="export-actions"{% if not actor.puede_exportar %} hidden{% endif %}><button type="button" class="secondary-button" data-export-format="pdf" data-export-firmas="1" data-acta-general="1" id="detail-export-acta-general" data-export-detail="true">Exportar como registro de acta general</button>
+<button type="button" class="secondary-button" data-export-format="xlsx" data-export-firmas="1" id="detail-export-xlsx" data-export-detail="true">Exportar Excel con firmas</button>
+<button type="button" class="secondary-button" data-export-format="xlsx" data-export-firmas="0" id="detail-export-xlsx-sin-firmas" data-export-detail="true">Exportar Excel sin firmas</button>
+<button type="button" class="secondary-button" data-export-format="pdf" data-export-firmas="1" id="detail-export-pdf" data-export-detail="true">Exportar PDF con firmas</button>
+<button type="button" class="secondary-button" data-export-format="pdf" data-export-firmas="0" id="detail-export-pdf-sin-firmas" data-export-detail="true">Exportar PDF sin firmas</button></div>
             <p id="detail-feedback" class="feedback-message" role="status" hidden></p>
 
             <div class="table-container">
@@ -219,7 +212,7 @@
 
 
 
-    <script src="{% static 'js/subsesiones.js' %}?v=1" defer></script>
-    <script src="{% static 'js/administrador.js' %}?v=acta-general-1" defer></script>
+    <script src="{% static 'js/subsesiones.js' %}?v=entregas-exportaciones-1" defer></script>
+    <script src="{% static 'js/administrador.js' %}?v=entregas-exportaciones-1" defer></script>
 </body>
 </html>

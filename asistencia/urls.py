@@ -2,6 +2,8 @@ from django.urls import path
 from . import views, accounts, exports, subsesiones
 
 urlpatterns = [
+    path('api/sesiones/<str:token>/subsesiones/<int:subsesion_id>/firma/', subsesiones.firmar_participante),
+    path('api/sesiones/<int:sesion_id>/subsesiones/<int:subsesion_id>/desarrollo/', subsesiones.desarrollo),
     path('api/sesiones/<int:sesion_id>/subsesiones/', subsesiones.agregar),
     path('api/sesiones/<int:sesion_id>/subsesiones/<int:subsesion_id>/', subsesiones.editar),
     path('api/sesiones/<int:sesion_id>/subsesiones/<int:subsesion_id>/iniciar/', subsesiones.iniciar),

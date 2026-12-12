@@ -36,17 +36,15 @@ def fecha(valor, solo_hora=False):
         return seguro(valor)
 
 
-def construir_documento(sesion):
+def construir_documento(sesion, incluir_firmas=True):
     """Un mismo contenido estructurado alimenta PDF y Excel, sin interpretar nombres."""
     nombre = sesion.plantilla.nombre
-    if nombre in (EPP, PANOL):
-        raise ErrorFormulario('La adaptación de documentos de pañol y EPP está pendiente. Exporta las demás actividades por separado.', 409)
     valores = json_guardado(sesion.campos_valores_json, dict)
     contexto = getattr(sesion, 'contexto', None)
     sede = contexto.sede.nombre if contexto else valores.get('sede', '')
     area = contexto.area.nombre if contexto else valores.get('area_o_tematica', '')
     asistentes = list(Asistencias.objects.filter(sesion=sesion).order_by('fecha_registro', 'id'))
-    firmas = {f.asistencia_id: bytes(f.imagen) for f in Firmas.objects.filter(asistencia__sesion=sesion)}
+    firmas = {f.asistencia_id: bytes(f.imagen) for f in Firmas.objects.filter(asistencia__sesion=sesion)} if incluir_firmas else {}
     programacion = getattr(sesion, 'programacion', None)
     if programacion and programacion.fecha_firma:
         from types import SimpleNamespace
@@ -56,7 +54,7 @@ def construir_documento(sesion):
             rut_registrado=datos.get('rut',''), cargo_registrado='Anfitrión', correo_registrado=datos.get('correo',''),
             telefono_registrado=datos.get('telefono',''), campos_participante_json='{}', estado='FIRMADO')
         asistentes.insert(0, anfitrion_firmante)
-        firmas[anfitrion_firmante.id] = bytes(programacion.firma_anfitrion)
+        if incluir_firmas: firmas[anfitrion_firmante.id] = bytes(programacion.firma_anfitrion)
     bloques = []
     def titulo(texto): bloques.append({'tipo': 'titulo', 'texto': texto})
     def tabla(filas, anchos=None, cabecera=False, firma=False):
@@ -75,7 +73,7 @@ def construir_documento(sesion):
             encabezado = ['Nombre', 'Cargo / Carrera', 'Firma']; anchos = [.43,.27,.30]
         filas = [encabezado]
         for indice, a in enumerate(asistentes, 1):
-            firma = {'imagen': firmas[a.id]} if a.id in firmas else ('Pendiente de firma' if a.estado != 'FIRMADO' else 'Firma no disponible')
+            firma = {'imagen': firmas[a.id]} if a.id in firmas else (('Pendiente de firma' if a.estado != 'FIRMADO' else 'Firma no disponible') if incluir_firmas else '')
             if estilo == 'visita': fila = [indice, a.rut_registrado, a.nombre_registrado, firma]
             elif estilo == 'actividad': fila = [indice, a.nombre_registrado, a.rut_registrado, a.cargo_registrado, firma]
             elif estilo == 'registro': fila = [indice, a.nombre_registrado, a.rut_registrado, a.telefono_registrado, firma]
@@ -84,6 +82,8 @@ def construir_documento(sesion):
         if not asistentes: filas.append(['Sin asistentes registrados'] + [''] * (len(encabezado)-1))
         tabla(filas, anchos, cabecera=True, firma=True)
     titulo_documento = {
+        EPP:'REGISTRO DE ENTREGA Y DEVOLUCIÓN DE EPP',
+        PANOL:'SOLICITUD Y DEVOLUCIÓN DE MATERIALES DE PAÑOL',
         'Registro de asistencia': 'REGISTRO DE ASISTENCIA',
         'Registro de participación en actividades': 'REGISTRO DE PARTICIPACIÓN EN ACTIVIDADES',
         'Nómina de estudiantes para visita': 'NÓMINA DE ESTUDIANTES',
@@ -96,7 +96,9 @@ def construir_documento(sesion):
     if not titulo_documento:
         raise ErrorFormulario('Esta plantilla aún no tiene un formato de documento configurado.', 409)
     horario = fecha(sesion.fecha_inicio, True) + ' - ' + fecha(sesion.fecha_cierre, True)
-    if nombre == 'Registro de asistencia':
+    if nombre in (EPP,PANOL):
+        bloques.extend(bloques_entrega(sesion, asistentes, firmas, incluir_firmas))
+    elif nombre == 'Registro de asistencia':
         campos([('NOMBRE ACTIVIDAD', sesion.nombre), ('TEMA', valores.get('tema', '')), ('FECHA', fecha(sesion.fecha_inicio)), ('HORARIO', horario), ('LUGAR', valores.get('lugar', ''))]); participantes('registro')
     elif nombre == 'Registro de participación en actividades':
         parrafo('ÁREA ' + area)
@@ -147,12 +149,28 @@ def construir_documento(sesion):
             seccion('MINUTA REUNIÓN', valores.get('minuta_de_reunion', ''))
             seccion('OBJETIVO DEL CONVERSATORIO', valores.get('objetivo_del_conversatorio', ''))
             seccion('METODOLOGÍA DEL CONVERSATORIO', valores.get('metodologia_del_conversatorio', ''))
-    anexo = bloques_subsesiones(sesion)
+    anexo = bloques_subsesiones(sesion, incluir_firmas)
     if anexo:
         bloques.append({'tipo':'pagina'})
         bloques.extend(anexo)
     return {'titulo': titulo_documento, 'bloques': bloques, 'sesion': sesion, 'asistentes': asistentes,
-            'firmas': firmas, 'logo': 'logo-visita.png' if nombre in ('Seguro escolar en terreno','Nómina de estudiantes para visita','Registro de participación en actividades') else 'logo-acta.png'}
+            'firmas': firmas, 'incluir_firmas':incluir_firmas, 'logo': 'logo-visita.png' if nombre in ('Seguro escolar en terreno','Nómina de estudiantes para visita','Registro de participación en actividades') else 'logo-acta.png'}
+
+
+def recortar_firma(datos):
+    """Recorta solo el espacio vacío al exportar; conserva intacta la firma original."""
+    from PIL import Image as Imagen, ImageChops
+    with Imagen.open(io.BytesIO(datos)) as original:
+        rgba=original.convert('RGBA')
+        fondo=Imagen.new('RGBA',rgba.size,'white')
+        fondo.alpha_composite(rgba)
+        rgb=fondo.convert('RGB')
+        diferencia=ImageChops.difference(rgb,Imagen.new('RGB',rgb.size,'white')).convert('L')
+        caja=diferencia.point(lambda x:255 if x>10 else 0).getbbox()
+        if caja:
+            caja=(max(0,caja[0]-4),max(0,caja[1]-4),min(rgb.width,caja[2]+4),min(rgb.height,caja[3]+4))
+            rgb=rgb.crop(caja)
+        salida=io.BytesIO();rgb.save(salida,format='PNG');return salida.getvalue()
 
 
 def pdf_documentos(documentos):
@@ -163,6 +181,7 @@ def pdf_documentos(documentos):
     def texto(v): return Paragraph(escape(seguro(v)).replace('\n', '<br/>'), estilo)
     def imagen(datos):
         try:
+            datos=recortar_firma(datos)
             reader = ImageReader(io.BytesIO(datos)); w,h = reader.getSize(); factor = min(110/w, 42/h)
             return Image(io.BytesIO(datos), width=w*factor, height=h*factor)
         except Exception:
@@ -219,7 +238,7 @@ def xlsx_documentos(documentos):
                 hoja.cell(n,5).border=borde; hoja.row_dimensions[n].height=42
                 if a.id in d['firmas']: agregar_firma_excel(hoja,d['firmas'][a.id],n,5,150,46)
             hoja.print_title_rows='1:8'; hoja.print_area=f'A1:E{max(27,8+len(d["asistentes"]))}'
-            agregar_anexo_subsesiones_excel(libro,s)
+            agregar_anexo_subsesiones_excel(libro,s,d['incluir_firmas'])
         else:
             hoja=libro.create_sheet(f'{indice} Documento')
             for col in range(1,25): hoja.column_dimensions[__import__('openpyxl').utils.get_column_letter(col)].width=3
@@ -282,15 +301,15 @@ def xlsx_documentos(documentos):
 
 def agregar_firma_excel(hoja,datos,fila,columna,ancho,alto):
     try:
-        imagen=ExcelImage(io.BytesIO(datos)); factor=min(ancho/imagen.width,alto/imagen.height)
+        imagen=ExcelImage(io.BytesIO(recortar_firma(datos))); factor=min(ancho/imagen.width,alto/imagen.height)
         imagen.width*=factor; imagen.height*=factor
         hoja.add_image(imagen,f'{__import__("openpyxl").utils.get_column_letter(columna)}{fila}')
     except (OSError,ValueError,SyntaxError):
         hoja.cell(fila,columna,'Firma no legible')
 
 
-def bloques_subsesiones(sesion):
-    subs=list(sesion.subsesiones.select_related('anfitrion_previsto'))
+def bloques_subsesiones(sesion, incluir_firmas=True):
+    subs=list(sesion.subsesiones.select_related('anfitrion_previsto','plantilla'))
     if not subs: return []
     from .domain import fecha_chile
     def instante(valor):
@@ -303,20 +322,25 @@ def bloques_subsesiones(sesion):
         datos=json_guardado(sub.datos_anfitrion_json,dict)
         host=datos.get('nombre') or (sub.anfitrion_previsto.nombre if sub.anfitrion_previsto else 'Por confirmar')
         filas.append([str(index),sub.nombre,host,estados[sub.estado],instante(sub.fecha_inicio),instante(sub.fecha_cierre)])
-        if sub.firma_anfitrion:
+        if incluir_firmas and sub.firma_anfitrion:
             firmas.append([sub.nombre,host,{'imagen':bytes(sub.firma_anfitrion)}])
     bloques=[{'tipo':'titulo','texto':'SUBSESIONES DE LA ACTIVIDAD'},
         {'tipo':'parrafo','texto':sesion.nombre},
-        {'tipo':'parrafo','texto':'Estas subsesiones comparten la nómina y las firmas de asistencia de la actividad principal. No corresponden a nuevos registros ni a firmas individuales por cada subsesión.'},
+        {'tipo':'parrafo','texto':'Las subsesiones comparten la nómina de la actividad principal. Las plantillas que lo solicitan incorporan una firma adicional. En EPP corresponde a la devolución de los elementos; no reemplaza la firma de asistencia.'},
         {'tipo':'tabla','filas':filas,'anchos':[.06,.24,.22,.12,.18,.18],'cabecera':True,'firmas':False}]
     if len(firmas)>1:
         bloques.extend([{'tipo':'titulo','texto':'FIRMAS DE ANFITRIONES DE SUBSESIONES'},
             {'tipo':'tabla','filas':firmas,'anchos':[.35,.35,.30],'cabecera':True,'firmas':True}])
+    for sub in subs:
+        if sub.plantilla_id:
+            bloques.append({'tipo':'pagina'})
+            bloques.append({'tipo':'titulo','texto':sub.nombre})
+            bloques.extend(bloques_entrega(sesion, list(Asistencias.objects.filter(sesion=sesion).order_by('fecha_registro','id')), {}, incluir_firmas, sub))
     return bloques
 
 
-def agregar_anexo_subsesiones_excel(libro,sesion):
-    bloques=bloques_subsesiones(sesion)
+def agregar_anexo_subsesiones_excel(libro,sesion,incluir_firmas=True):
+    bloques=bloques_subsesiones(sesion,incluir_firmas)
     if not bloques: return
     from openpyxl.utils import get_column_letter
     hoja=libro.create_sheet(('Subsesiones '+str(sesion.pk))[:31])
@@ -324,6 +348,8 @@ def agregar_anexo_subsesiones_excel(libro,sesion):
     fila=1
     borde=Border(*( [Side(style='thin',color='CCCCCC')]*4 ))
     for bloque in bloques:
+        if bloque['tipo']=='pagina':
+            hoja.row_breaks.append(Break(id=fila-1)); continue
         if bloque['tipo'] in ('titulo','parrafo'):
             hoja.merge_cells(start_row=fila,start_column=1,end_row=fila,end_column=6)
             c=hoja.cell(fila,1,seguro(bloque['texto']));c.data_type='s';c.alignment=Alignment(wrap_text=True,vertical='center')
@@ -349,3 +375,60 @@ def agregar_anexo_subsesiones_excel(libro,sesion):
     hoja.page_setup.paperSize=hoja.PAPERSIZE_A4;hoja.page_setup.orientation='landscape';hoja.page_setup.fitToWidth=1;hoja.page_setup.fitToHeight=0
     hoja.print_options.horizontalCentered=True
     hoja.oddFooter.right.text='Página &P de &N'
+
+
+def bloques_entrega(sesion, asistentes, firmas, incluir_firmas=True, sub=None):
+    """La devolución conserva su firma propia; la asistencia compartida se identifica explícitamente."""
+    from .models import FirmasDevolucion, FirmasAdicionales
+    valores=json_guardado(sub.campos_json if sub else sesion.campos_valores_json,dict)
+    plantilla=sub.plantilla if sub else sesion.plantilla
+    contexto=getattr(sesion,'contexto',None)
+    campos=[['Actividad principal',sesion.nombre],['Formato',plantilla.nombre],
+        ['Sede',contexto.sede.nombre if contexto else ''],['Área académica',contexto.area.nombre if contexto else '']]
+    labels={c.nombre:c.etiqueta for c in plantilla.camposplantilla_set.all()}
+    campos.extend([labels.get(k,k.replace('_',' ').capitalize()),v] for k,v in valores.items() if v)
+    bloques=[{'tipo':'tabla','filas':campos,'anchos':[.30,.70],'cabecera':False,'firmas':False}]
+    if not sub:
+        programacion=getattr(sesion,'programacion',None)
+        if programacion and programacion.fecha_firma:
+            responsable=json_guardado(programacion.datos_anfitrion_json,dict)
+            filas=[['Anfitrión responsable',responsable.get('nombre','')],['Firma de inicio',{'imagen':bytes(programacion.firma_anfitrion)} if incluir_firmas else '']]
+            bloques.append({'tipo':'tabla','filas':filas,'anchos':[.30,.70],'cabecera':False,'firmas':True})
+    recepciones, devoluciones, docentes = {},{},{}
+    if sub:
+        for f in sub.confirmaciones.all():
+            destino=recepciones if f.tipo=='RECEPCION' else devoluciones
+            destino[f.asistencia_id]=(bytes(f.imagen) if incluir_firmas else None,f.fecha_creacion)
+        recepciones={f.asistencia_id:(bytes(f.imagen) if incluir_firmas else None,f.fecha_creacion) for f in Firmas.objects.filter(asistencia__sesion=sesion)}
+    else:
+        recepciones={a.id:(firmas.get(a.id),a.fecha_firma) for a in asistentes if a.id>0 and a.estado=='FIRMADO'}
+        devoluciones={f.asistencia_id:(bytes(f.imagen) if incluir_firmas else None,f.fecha_creacion) for f in FirmasDevolucion.objects.filter(asistencia__sesion=sesion)}
+        docentes={f.asistencia_id:(bytes(f.imagen) if incluir_firmas else None,f.fecha_creacion) for f in FirmasAdicionales.objects.filter(asistencia__sesion=sesion,tipo='DOCENTE')}
+    def instante(valor):
+        return datetime.fromisoformat(fecha_chile(valor)).strftime('%d/%m/%Y %I:%M %p') if valor else ''
+    def firma(valor):
+        return {'imagen':valor[0]} if incluir_firmas and valor and valor[0] else ('Pendiente' if incluir_firmas and not valor else '')
+    cabeceras=list(bloques)
+    for indice,a in enumerate(a for a in asistentes if a.id>0):
+        if indice:
+            bloques.append({'tipo':'pagina'})
+            bloques.extend(cabeceras)
+        datos=json_guardado(a.campos_participante_json,dict)
+        bloques.append({'tipo':'titulo','texto':'PARTICIPANTE: '+a.nombre_registrado})
+        identidad=[['Nombres',a.nombres_registrados],['Apellido paterno',a.apellido_paterno_registrado],['Apellido materno',a.apellido_materno_registrado],['RUT',a.rut_registrado],['Cargo / Carrera',a.cargo_registrado or datos.get('carrera','')],['Correo',a.correo_registrado],['Teléfono',a.telefono_registrado]]
+        identidad.extend([k.capitalize(),datos[k]] for k in ('jornada','seccion') if datos.get(k))
+        bloques.append({'tipo':'tabla','filas':identidad,'anchos':[.30,.70],'cabecera':False,'firmas':False})
+        recepcion,devolucion=recepciones.get(a.id),devoluciones.get(a.id)
+        filas=[['Confirmación','Fecha y hora','Firma'],['Asistencia principal' if sub else 'Recepción',instante(recepcion[1]) if recepcion else '',firma(recepcion)]]
+        if not sub or plantilla.nombre==EPP: filas.append(['Devolución de EPP' if plantilla.nombre==EPP else 'Devolución',instante(devolucion[1]) if devolucion else '',firma(devolucion)])
+        if plantilla.nombre==PANOL and not sub:
+            docente=docentes.get(a.id);filas.append(['Docente responsable',instante(docente[1]) if docente else '',firma(docente)])
+        bloques.append({'tipo':'tabla','filas':filas,'anchos':[.30,.32,.38],'cabecera':True,'firmas':True})
+    if not any(a.id>0 for a in asistentes): bloques.append({'tipo':'parrafo','texto':'Sin participantes registrados.'})
+    if sub:
+        datos=json_guardado(sub.datos_anfitrion_json,dict)
+        filas=[['Responsable',datos.get('nombre','Por confirmar')],['Inicio',instante(sub.fecha_inicio)],['Término',instante(sub.fecha_cierre)]]
+        if plantilla.nombre==PANOL:
+            filas.append(['Firma docente responsable',{'imagen':bytes(sub.firma_anfitrion)} if incluir_firmas and sub.firma_anfitrion else ''])
+        bloques.append({'tipo':'tabla','filas':filas,'anchos':[.30,.70],'cabecera':False,'firmas':True})
+    return bloques

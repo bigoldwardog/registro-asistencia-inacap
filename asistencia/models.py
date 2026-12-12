@@ -264,9 +264,23 @@ class ConfiguracionInicial(models.Model):
         constraints = [models.CheckConstraint(condition=models.Q(id=1), name='configuracion_inicial_unica')]
 
 
+class FirmaSubSesion(models.Model):
+    subsesion = models.ForeignKey('SubSesion', models.CASCADE, related_name='confirmaciones')
+    asistencia = models.ForeignKey(Asistencias, models.PROTECT, related_name='firmas_subsesiones')
+    tipo = models.CharField(max_length=12, choices=[('RECEPCION','Recepción'),('DEVOLUCION','Devolución')])
+    imagen = models.BinaryField()
+    fecha_creacion = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['subsesion','asistencia','tipo'], name='firma_subsesion_unica'),
+            models.CheckConstraint(condition=models.Q(tipo__in=['RECEPCION','DEVOLUCION']), name='tipo_firma_subsesion_valido')]
+
+
 class SubSesion(models.Model):
     sesion = models.ForeignKey(Sesiones, models.CASCADE, related_name='subsesiones')
     nombre = models.CharField(max_length=200)
+    plantilla = models.ForeignKey(PlantillasSesion, models.PROTECT, null=True, blank=True)
+    campos_json = models.TextField(default='{}')
     orden = models.PositiveSmallIntegerField()
     estado = models.CharField(max_length=10, default='PROGRAMADA', choices=[('PROGRAMADA','Programada'),('ABIERTA','En curso'),('CERRADA','Cerrada')])
     creador = models.ForeignKey(Usuarios, models.PROTECT, related_name='+')

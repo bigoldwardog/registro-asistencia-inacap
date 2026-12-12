@@ -297,11 +297,12 @@ class SistemaTests(TransactionTestCase):
         self.assertEqual(self.a.get('/api/administrador/exportar/csv/', query).status_code, 404)
         xlsx = self.a.get('/api/administrador/exportar/xlsx/', query)
         self.assertEqual(xlsx.status_code, 200)
-        book = load_workbook(io.BytesIO(xlsx.content)); sheet = book['Asistencias']
-        self.assertEqual(sheet['H2'].value, '=FORMULA() Pérez Soto'); self.assertEqual(sheet['H2'].data_type, 's')
-        self.assertEqual(len(sheet._images), 2)
-        self.assertIn('Actividades', book.sheetnames)
-        self.assertEqual(self.h.get('/api/administrador/exportar/pdf/', query).status_code, 409)
+        book = load_workbook(io.BytesIO(xlsx.content)); sheet = book.active
+        celdas=[c for fila in sheet for c in fila if '=FORMULA() Pérez Soto' in str(c.value)]
+        self.assertTrue(celdas);self.assertTrue(all(c.data_type=='s' for c in celdas))
+        self.assertEqual(len(sheet._images), 4)
+        self.assertTrue(sheet.print_area)
+        self.assertEqual(self.h.get('/api/administrador/exportar/pdf/', query).status_code, 200)
         self.assertEqual(self.client.get('/api/administrador/exportar/xlsx/', query).status_code, 401)
 
     def test_qr_local_sin_cdn_y_datos_antiguos(self):
@@ -560,7 +561,6 @@ class SistemaTests(TransactionTestCase):
     def test_documentos_pdf_y_excel_ocho_plantillas(self):
         from .documentos import construir_documento
         for nombre, _, _ in CATALOGO:
-            if nombre in (EPP, PANOL): continue
             with self.subTest(plantilla=nombre):
                 sesion = self.crear(nombre)
                 respuesta, _ = self.registrar(sesion)
@@ -891,7 +891,7 @@ class SistemaTests(TransactionTestCase):
         query={'sesiones':s.pk,'acta_general':'1'}
         r=self.h.get('/api/sesiones/exportar/pdf/',query)
         self.assertEqual(r.status_code,200,r.content[:100]);self.assertTrue(r.content.startswith(b'%PDF'))
-        self.assertIn('registro-acta-general.pdf',r['Content-Disposition'])
+        self.assertIn('registro-acta-general-con-firmas.pdf',r['Content-Disposition'])
         self.assertEqual(self.o.get('/api/sesiones/exportar/pdf/',query).status_code,403)
         self.assertEqual(self.h.get('/api/sesiones/exportar/xlsx/',query).status_code,400)
         self.assertEqual(self.h.get('/api/sesiones/exportar/pdf/',dict(query,acta_general='incorrecto')).status_code,400)
@@ -901,7 +901,7 @@ class SistemaTests(TransactionTestCase):
                 r=self.h.get(f'/api/sesiones/exportar/{formato}/',{'sesiones':s.pk})
                 self.assertEqual(r.status_code,200,r.content[:100])
         epp=self.crear(EPP)
-        self.assertEqual(self.h.get('/api/sesiones/exportar/pdf/',{'sesiones':epp.pk,'acta_general':'1'}).status_code,409)
+        self.assertEqual(self.h.get('/api/sesiones/exportar/pdf/',{'sesiones':epp.pk,'acta_general':'1'}).status_code,200)
 
     def test_acta_general_subsesiones_y_listas_largas(self):
         from .acta_general import datos_acta_general
@@ -1019,3 +1019,118 @@ class SistemaTests(TransactionTestCase):
         self.assertEqual(list(perfil.sedes.values_list('pk',flat=True)),[self.sede.pk])
         self.assertEqual(list(perfil.areas.values_list('pk',flat=True)),[self.area.pk])
         s.refresh_from_db();self.assertEqual(s.contexto.sede_id,self.sede.pk)
+
+
+    def crear_sub_entrega(self,sesion,nombre=EPP):
+        plantilla=PlantillasSesion.objects.get(nombre=nombre)
+        campos={c.nombre:('2026-12-12' if c.tipo=='fecha' else 'Guantes: 1 par; casco: 1 unidad') for c in plantilla.camposplantilla_set.all()}
+        r=self.h.post(f'/api/sesiones/{sesion.pk}/subsesiones/',{'nombre':'Entrega de prueba','plantilla_id':plantilla.pk,'campos':campos},content_type='application/json')
+        self.assertEqual(r.status_code,201,r.content)
+        return r.json()['id']
+
+    def test_subsesion_epp_segunda_firma_solo_devolucion_y_aislamiento(self):
+        from .models import FirmaSubSesion
+        s=self.crear('Registro de asistencia');sub=self.crear_sub_entrega(s)
+        registro,datos=self.registrar(s);aid=registro.json()['asistencia_id']
+        url=f'/api/sesiones/{s.token_qr}/subsesiones/{sub}/firma/'
+        payload={'registro_token':datos['registro_token'],'tipo':'DEVOLUCION','firma':self.png}
+        self.assertEqual(self.client.post(url,payload,content_type='application/json').status_code,409)
+        self.firmar(aid)
+        self.assertEqual(self.client.post(url,payload,content_type='application/json').status_code,409)
+        inicio={'anfitrion_id':self.host.pk,'rut':'11111111-1','firma':self.png}
+        self.assertEqual(self.h.post(f'/api/sesiones/{s.pk}/subsesiones/{sub}/iniciar/',inicio,content_type='application/json').status_code,200)
+        self.assertEqual(self.client.post(url,dict(payload,tipo='RECEPCION'),content_type='application/json').status_code,400)
+        r=self.client.post(url,payload,content_type='application/json');self.assertEqual(r.status_code,201,r.content)
+        self.assertEqual(self.client.post(url,payload,content_type='application/json').status_code,200)
+        self.assertEqual(FirmaSubSesion.objects.count(),1);self.assertEqual(Asistencias.objects.filter(sesion=s).count(),1)
+        self.assertEqual(Firmas.objects.filter(asistencia_id=aid).count(),1)
+        self.assertEqual(self.client.post(url,dict(payload,registro_token=str(uuid.uuid4())),content_type='application/json').status_code,404)
+        otra=self.crear('Registro de asistencia');r2,d2=self.registrar(otra);self.firmar(r2.json()['asistencia_id'])
+        self.assertEqual(self.client.post(url,dict(payload,registro_token=d2['registro_token']),content_type='application/json').status_code,404)
+        alternativa=firma_png();imagen=Image.open(io.BytesIO(base64.b64decode(alternativa.split(',')[1])));ImageDraw.Draw(imagen).line([(5,5),(30,25)],fill='black',width=3);buf=io.BytesIO();imagen.save(buf,format='PNG')
+        cambiada='data:image/png;base64,'+base64.b64encode(buf.getvalue()).decode()
+        self.assertEqual(self.client.post(url,dict(payload,firma=cambiada),content_type='application/json').status_code,409)
+        self.h.post(f'/api/sesiones/{s.pk}/subsesiones/{sub}/cerrar/')
+        self.assertEqual(self.client.post(url,payload,content_type='application/json').status_code,200)
+        nuevo,dnuevo=self.registrar(s,rut='22222222-2');self.firmar(nuevo.json()['asistencia_id'])
+        self.assertEqual(self.client.post(url,dict(payload,registro_token=dnuevo['registro_token']),content_type='application/json').status_code,409)
+        consulta=self.client.post(f'/api/sesiones/{s.token_qr}/asistencias/consultar/',{'registro_token':datos['registro_token']},content_type='application/json').json()
+        self.assertTrue(consulta['confirmaciones'][0]['devolucion']);self.assertNotIn('imagen',str(consulta))
+
+    def test_subsesiones_normales_y_panol_no_piden_firma_extra_de_participante(self):
+        s=self.crear('Registro de asistencia')
+        registro,datos=self.registrar(s);self.firmar(registro.json()['asistencia_id'])
+        ids=[self.crear_sub_entrega(s,PANOL)]
+        r=self.h.post(f'/api/sesiones/{s.pk}/subsesiones/',{'nombre':'Charla'},content_type='application/json');ids.append(r.json()['id'])
+        for sub in ids:
+            r=self.client.post(f'/api/sesiones/{s.token_qr}/subsesiones/{sub}/firma/',{'registro_token':datos['registro_token'],'tipo':'DEVOLUCION','firma':self.png},content_type='application/json')
+            self.assertEqual(r.status_code,400,r.content)
+        consulta=self.client.post(f'/api/sesiones/{s.token_qr}/asistencias/consultar/',{'registro_token':datos['registro_token']},content_type='application/json').json()
+        self.assertEqual(consulta['confirmaciones'],[])
+
+    def test_exportaciones_con_sin_firmas_incluyen_epp_y_panol(self):
+        from .documentos import construir_documento
+        s=self.crear('Registro de asistencia');registro,datos=self.registrar(s);self.firmar(registro.json()['asistencia_id'])
+        sub=self.crear_sub_entrega(s)
+        self.h.post(f'/api/sesiones/{s.pk}/subsesiones/{sub}/iniciar/',{'anfitrion_id':self.host.pk,'rut':'11111111-1','firma':self.png},content_type='application/json')
+        self.client.post(f'/api/sesiones/{s.token_qr}/subsesiones/{sub}/firma/',{'registro_token':datos['registro_token'],'tipo':'DEVOLUCION','firma':self.png},content_type='application/json')
+        self.h.post(f'/api/sesiones/{s.pk}/subsesiones/{sub}/cerrar/')
+        self.crear_sub_entrega(s,PANOL)
+        sin=construir_documento(s,incluir_firmas=False)
+        def imagenes(valor):
+            if isinstance(valor,dict):return ('imagen' in valor) or any(imagenes(v) for v in valor.values())
+            if isinstance(valor,list):return any(imagenes(v) for v in valor)
+            return False
+        self.assertFalse(imagenes(sin['bloques']));self.assertEqual(sin['firmas'],{})
+        for firmas in ('0','1'):
+            for formato in ('pdf','xlsx'):
+                r=self.h.get(f'/api/sesiones/exportar/{formato}/',{'sesiones':s.pk,'firmas':firmas})
+                self.assertEqual(r.status_code,200,r.content[:200]);self.assertIn('sin-firmas' if firmas=='0' else 'con-firmas',r['Content-Disposition'])
+                if formato=='xlsx':
+                    libro=load_workbook(io.BytesIO(r.content));anexo=libro['Subsesiones '+str(s.pk)]
+                    self.assertEqual(len(anexo._images),0 if firmas=='0' else 4)
+                    self.assertTrue(any('Devolución de EPP'==c.value for fila in anexo for c in fila))
+                    self.assertTrue(any('Guantes:' in str(c.value) for fila in anexo for c in fila))
+            r=self.h.get('/api/sesiones/exportar/pdf/',{'sesiones':s.pk,'firmas':firmas,'acta_general':'1'})
+            self.assertEqual(r.status_code,200,r.content[:200])
+        self.assertEqual(self.o.get('/api/sesiones/exportar/pdf/',{'sesiones':s.pk,'firmas':'0'}).status_code,403)
+        self.assertEqual(self.h.get('/api/sesiones/exportar/pdf/',{'sesiones':s.pk,'firmas':'incorrecto'}).status_code,400)
+
+    def test_subsesion_valida_plantilla_campos_y_observaciones(self):
+        from .models import SubSesion
+        s=self.crear('Registro de asistencia');base=f'/api/sesiones/{s.pk}/subsesiones/'
+        epp=PlantillasSesion.objects.get(nombre=EPP)
+        self.assertEqual(self.h.post(base,{'nombre':'EPP','plantilla_id':epp.pk,'campos':{}},content_type='application/json').status_code,400)
+        self.assertEqual(self.h.post(base,{'nombre':'Invalida','plantilla_id':s.plantilla_id},content_type='application/json').status_code,400)
+        sub=self.crear_sub_entrega(s)
+        url=base+str(sub)+'/desarrollo/'
+        r=self.h.post(url,{'campos':{'fecha_de_devolucion':'2026-12-12'}},content_type='application/json');self.assertEqual(r.status_code,200,r.content)
+        self.assertEqual(r.json()['campos']['fecha_de_devolucion'],'2026-12-12')
+        self.assertEqual(self.h.post(url,{'campos':{'fecha_de_devolucion':'mal'}},content_type='application/json').status_code,400)
+        self.assertEqual(self.o.post(url,{'campos':{}},content_type='application/json').status_code,403)
+        self.assertIn('elementos_proporcionados',json.loads(SubSesion.objects.get(pk=sub).campos_json))
+
+    def test_botones_exportacion_explicitos_sin_casilla_acta(self):
+        for ruta in ('/anfitrion/','/administrador/'):
+            r=self.h.get(ruta)
+            for texto in ('Exportar como registro de acta general','Exportar Excel con firmas','Exportar Excel sin firmas','Exportar PDF con firmas','Exportar PDF sin firmas'):
+                self.assertContains(r,texto)
+            self.assertNotContains(r,'type="checkbox" id="session-acta-general"')
+            self.assertNotContains(r,'type="checkbox" id="export-acta-general"')
+
+
+    def test_exportacion_mixta_plantillas_especiales_y_generales(self):
+        sesiones=[self.crear(nombre) for nombre in ('Registro de asistencia', EPP, PANOL)]
+        for formato in ('pdf','xlsx'):
+            for firmas in ('0','1'):
+                r=self.h.get(f'/api/sesiones/exportar/{formato}/',{'sesiones':','.join(str(s.pk) for s in sesiones),'firmas':firmas})
+                self.assertEqual(r.status_code,200,r.content[:200])
+
+
+    def test_recorte_exportacion_no_modifica_firma_original(self):
+        from .documentos import recortar_firma
+        original=base64.b64decode(self.png.split(',')[1])
+        recortada=recortar_firma(original)
+        with Image.open(io.BytesIO(original)) as a, Image.open(io.BytesIO(recortada)) as b:
+            self.assertLess(b.width,a.width);self.assertLess(b.height,a.height)
+        self.assertEqual(original,base64.b64decode(self.png.split(',')[1]))

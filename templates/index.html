@@ -8,7 +8,7 @@
     <title>Registro de asistencia</title>
     {% load static %}
 <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=firma-botones-roboto-rojo-barra-roja">
-    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=botones-2">
+    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=entregas-exportaciones-1">
 </head>
 <body>
     <header class="site-header">
@@ -50,12 +50,14 @@
             <p id="form-message" role="status" aria-live="polite">Cargando el formulario de la actividad…</p>
             <noscript>Activa JavaScript en tu navegador para registrar la asistencia.</noscript>
             <button type="button" class="submit-button" id="register-another" hidden>No soy esa persona / Registrar a otra persona</button>
+            <section id="subsession-confirmations" hidden aria-label="Confirmaciones de subsesiones"></section>
             <section id="signature-notice" hidden aria-labelledby="signature-label">
                 <h3 id="signature-label">Firma de asistencia</h3>
                 <button type="button" class="submit-button" id="start-return" hidden>Firmar devolución de EPP</button>
                 <div id="signature-controls">
                     <p>Dibuja tu firma en este recuadro.</p>
                     <canvas id="participant-signature" width="640" height="600" aria-label="Área para dibujar tu firma"></canvas>
+                    <button type="button" class="submit-button" id="cancel-subsession-signature" hidden>Cancelar confirmación</button>
                     <button type="button" class="submit-button" id="clear-participant-signature">Limpiar firma</button>
                     <button type="button" class="submit-button" id="submit-participant-signature">Confirmar firma</button>
                 </div>
@@ -69,6 +71,6 @@
         </div>
     </footer>
 
-    <script src="{% static 'js/app.js' %}?v=identidad-3"></script>
+    <script src="{% static 'js/app.js' %}?v=entregas-exportaciones-1"></script>
 </body>
 </html>

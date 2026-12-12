@@ -281,3 +281,9 @@ input[type="checkbox"] { accent-color: #cc0000; }
 .perfil-seleccion-error { color: #b00000; }
 .ambito-comun { grid-column: 1 / -1; padding: 1rem; border: 1px solid #ddd; border-radius: .5rem; margin: .75rem 0; }
 #ambito-revision { background: #fff5df; padding: .75rem; }
+
+.export-actions, .session-export-actions { display:flex; flex-wrap:wrap; gap:.65rem; }
+.subsesion-plantilla-campos { grid-column:1 / -1; }
+.subsesion-plantilla-campos textarea { width:100%; box-sizing:border-box; min-height:5rem; }
+.confirmaciones-subsesion { margin:1rem 0; padding:1rem; border:1px solid #ddd; border-radius:.5rem; }
+.confirmaciones-subsesion button { margin-top:.65rem; }

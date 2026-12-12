@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=rojo-barra-roja">
     <link rel="stylesheet" href="{% static 'css/anfitrion.css' %}?v=programacion-3">
     <link rel="stylesheet" href="{% static 'css/perfil.css' %}?v=2-barra-roja">
-    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=acta-general-1">
+    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=entregas-exportaciones-1">
     <link rel="stylesheet" href="{% static 'css/subsesiones.css' %}?v=1">
 </head>
 
@@ -170,9 +170,11 @@
         </section>
 
         <div class="session-export-actions"{% if not actor.puede_exportar %} hidden{% endif %}>
-            <label class="acta-general-opcion"><input type="checkbox" id="session-acta-general"> Exportar como registro de acta general <small>(solo PDF)</small></label>
-            <button type="button" class="secondary-button" data-export-format="pdf" disabled>Exportar PDF</button>
-            <button type="button" class="secondary-button" data-export-format="xlsx" disabled>Exportar Excel</button>
+<button type="button" class="secondary-button" data-export-format="pdf" data-export-firmas="1" data-acta-general="1" disabled>Exportar como registro de acta general</button>
+<button type="button" class="secondary-button" data-export-format="xlsx" data-export-firmas="1" disabled>Exportar Excel con firmas</button>
+<button type="button" class="secondary-button" data-export-format="xlsx" data-export-firmas="0" disabled>Exportar Excel sin firmas</button>
+<button type="button" class="secondary-button" data-export-format="pdf" data-export-firmas="1" disabled>Exportar PDF con firmas</button>
+<button type="button" class="secondary-button" data-export-format="pdf" data-export-firmas="0" disabled>Exportar PDF sin firmas</button>
         </div>
         <p id="session-export-feedback" role="status" aria-live="polite"></p>
         <section
@@ -290,8 +292,8 @@
     </footer>
 
 
-    <script src="{% static 'js/anfitrion.js' %}?v=perfil-multiple-1" defer></script>
+    <script src="{% static 'js/anfitrion.js' %}?v=entregas-exportaciones-1" defer></script>
 <script src="{% static 'js/inicio-actividad.js' %}?v=2" defer></script>
-<script src="{% static 'js/subsesiones.js' %}?v=perfil-multiple-1" defer></script>
+<script src="{% static 'js/subsesiones.js' %}?v=entregas-exportaciones-1" defer></script>
 </body>
 </html>
