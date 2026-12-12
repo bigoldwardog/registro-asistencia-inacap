@@ -2,7 +2,7 @@
 
 Aplicación Django para programar actividades, iniciarlas con la firma del anfitrión, registrar asistentes mediante QR y exportar documentos PDF/XLSX. Conserva Nombres, Apellido paterno y Apellido materno por separado.
 
-Demo publicada: https://registro-asistencia-inacap.vercel.app/ingresar/ . El código local de normalización requiere migrar su base antes de publicarlo; el enlace no se actualiza al editar archivos locales.
+Demo publicada: https://registro-asistencia-inacap.vercel.app/ingresar/ . La demo usa PostgreSQL en Neon con el modelo normalizado. La entrega para el cliente admite MySQL 8.
 
 ## Instalación y primer acceso
 
@@ -57,3 +57,5 @@ Los catálogos de organización están en `database/catalogo_organizacion.json`.
 Para recuperar una cuenta desde el servidor: `python manage.py recuperar_usuario --correo usuario@ejemplo.cl`; la contraseña se solicita de forma privada. Conserva respaldos fuera del repositorio y prueba su restauración antes de actualizar una instalación con datos.
 
 Resultados y fallos corregidos: [informe de pruebas del modelo](docs/PRUEBAS_MODELADO_2026-12-12.md).
+
+La [migración de Neon y publicación en Vercel](docs/MIGRACION_NEON_2026-12-12.md) se completaron conservando las cuentas, actividades, firmas y QR existentes.

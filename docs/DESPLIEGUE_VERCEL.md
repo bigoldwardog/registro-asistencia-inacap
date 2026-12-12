@@ -1,6 +1,6 @@
 # Demostración en Vercel
 
-Guía actualizada el 12 de diciembre de 2026. La demo académica está desplegada en Vercel con PostgreSQL en Neon, separada del hosting definitivo del cliente. La siguiente versión local incorpora un esquema normalizado; requiere una migración coordinada antes de publicarse. Consulta MODELADO_MYSQL.md.
+Guía actualizada el 12 de diciembre de 2026. La demo académica está desplegada en Vercel con PostgreSQL en Neon, separada del hosting definitivo del cliente. La migración coordinada al esquema normalizado se completó el 12-12-2026; consulta MIGRACION_NEON_2026-12-12.md.
 
 ## Recursos necesarios
 
@@ -70,7 +70,7 @@ La demo fue activada posteriormente y probada en clase, según lo confirmado por
 
 ## Pausa de despliegue durante la migración del modelo
 
-`vercel.json` fija temporalmente `git.deploymentEnabled: false`. Los pushes del modelo normalizado actualizan GitHub sin desplegar automáticamente código contra la base antigua. La demo publicada sigue funcionando. Antes de reactivar los despliegues, aplicar el procedimiento de respaldo, mantenimiento, migración e importación de MODELADO_MYSQL.md, comprobar el destino y después retirar esta pausa y publicar de forma coordinada. Esta opción no sustituye la migración ni modifica datos de Neon.
+Durante esta migración se fijó `git.deploymentEnabled: false` para impedir publicaciones incompatibles. Tras migrar Neon y comprobar la versión nueva se reactivaron los despliegues automáticos. Ante otro cambio incompatible, repetir la pausa y el procedimiento de respaldo, mantenimiento y migración de MODELADO_MYSQL.md antes de reactivarlos.
 
 Referencia: https://vercel.com/docs/project-configuration/git-configuration#gitdeploymentenabled
 

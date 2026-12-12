@@ -48,4 +48,4 @@ Esta revisión no cambia Django ni el motor, no renombra el esquema y no aplica 
 
 ## Adaptación posterior del modelado
 
-La tabla anterior conserva el inventario inicial. La implementación posterior cambia a Django 5.2 LTS, añade MySQL 8/PyMySQL y el esquema relacional normalizado. El estado vigente, las excepciones documentadas y la migración están en [MODELADO_MYSQL.md](MODELADO_MYSQL.md). No considerar las recomendaciones iniciales como una descripción del código ya adaptado. La demo de Neon no se modificó con este trabajo.
+La tabla anterior conserva el inventario inicial. La implementación posterior cambia a Django 5.2 LTS, añade MySQL 8/PyMySQL y el esquema relacional normalizado. El estado vigente, las excepciones documentadas y la migración están en [MODELADO_MYSQL.md](MODELADO_MYSQL.md). No considerar las recomendaciones iniciales como una descripción del código ya adaptado. La adaptación se comprobó primero de forma aislada; la migración posterior de la demo está registrada en MIGRACION_NEON_2026-12-12.md.

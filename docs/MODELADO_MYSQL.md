@@ -93,7 +93,7 @@ La migración mantiene los nombres conocidos por la API y la clasificación de a
 
 ## Demo Vercel/Neon
 
-Este trabajo no sustituye la base de Neon por MySQL ni publica automáticamente código. La demo continúa con el esquema anterior hasta una actualización coordinada. Una futura publicación del modelo normalizado requiere mantenimiento, respaldo e importación antes de reabrir el acceso. No basta con subir estos archivos mientras Vercel atiende el esquema anterior.
+La demo quedó migrada al modelo normalizado en PostgreSQL y publicada en Vercel el 12-12-2026. Neon no se sustituyó por MySQL. Se conservaron los datos y las tablas anteriores, protegidas contra escrituras de versiones antiguas. Los respaldos, el ensayo de restauración y las comprobaciones públicas se describen en MIGRACION_NEON_2026-12-12.md. Las futuras migraciones requieren el mismo procedimiento coordinado; no publicar código incompatible con el esquema activo.
 
 ## Pruebas reproducibles
 
@@ -108,3 +108,5 @@ Sin DATABASE_URL se usa SQLite de pruebas. Con una DATABASE_URL de MySQL aislado
 Para mantener el diccionario al modificar modelos: ejecutar `python manage.py registrar_modelado`, revisar el diff y después generar la migración. `python manage.py registrar_modelado --comprobar` detecta diferencias sin escribir. Los números retirados quedan reservados en el registro.
 
 La marca `normalizada_en` distingue una importación ya completada de una instalación anterior sin cuentas; no cierra el primer registro. La migración normalizada 0002 conserva los nombres REL al reconstruir tablas SQLite y es una operación vacía en MySQL/PostgreSQL.
+
+`importar_legado` está destinado al modelo anterior. Las tablas archivadas de Neon no incluyen los registros nuevos creados después de la migración; no usarlas para trasladar datos actuales a otro hosting.

@@ -3,6 +3,6 @@
   "framework": "django",
   "buildCommand": "python manage.py check --deploy --fail-level ERROR",
   "git": {
-    "deploymentEnabled": false
+    "deploymentEnabled": true
   }
 }

@@ -8,8 +8,8 @@ __pycache__/
 .env
 .pytest_cache/
 
-.env.*
+.env*
 !.env.example
-.vercel/
+.vercel
 staticfiles/
 .neon
