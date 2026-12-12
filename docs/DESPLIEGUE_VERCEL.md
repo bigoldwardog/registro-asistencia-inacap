@@ -73,3 +73,8 @@ La demo fue activada posteriormente y probada en clase, según lo confirmado por
 `vercel.json` fija temporalmente `git.deploymentEnabled: false`. Los pushes del modelo normalizado actualizan GitHub sin desplegar automáticamente código contra la base antigua. La demo publicada sigue funcionando. Antes de reactivar los despliegues, aplicar el procedimiento de respaldo, mantenimiento, migración e importación de MODELADO_MYSQL.md, comprobar el destino y después retirar esta pausa y publicar de forma coordinada. Esta opción no sustituye la migración ni modifica datos de Neon.
 
 Referencia: https://vercel.com/docs/project-configuration/git-configuration#gitdeploymentenabled
+
+
+## Mantenimiento durante una migración
+
+La variable temporal `DJANGO_MAINTENANCE=1` devuelve una página de mantenimiento y HTTP 503 con Retry-After, antes de consultar sesiones o datos. Se usa al coordinar la migración de Neon. Su valor predeterminado es 0. En Vercel puede limitarse al despliegue de mantenimiento mediante `--env DJANGO_MAINTENANCE=1`, sin dejar la variable activada en la configuración permanente del proyecto. El despliegue normal se prepara primero con `--prod --skip-domain` y se promueve después de comprobar la base.

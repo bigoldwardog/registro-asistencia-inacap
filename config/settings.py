@@ -23,6 +23,7 @@ import dj_database_url
 
 HOSTED = os.environ.get('VERCEL') == '1' or os.environ.get('DJANGO_ENV') == 'production'
 DEBUG = os.environ.get('DJANGO_DEBUG', '0' if HOSTED else '1') == '1'
+MANTENIMIENTO = os.environ.get('DJANGO_MAINTENANCE', '0') == '1'
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
 if not SECRET_KEY:
     if HOSTED or not DEBUG:
@@ -62,6 +63,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'asistencia.middleware.MantenimientoMiddleware',
     'asistencia.middleware.DatosPrivadosMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
