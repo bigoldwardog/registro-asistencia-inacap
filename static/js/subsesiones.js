@@ -34,7 +34,11 @@
     const canvas=document.getElementById('subsesion-firma');
     const ctx=canvas.getContext('2d');
     let options=window.opcionesSesiones||null, current=null, starting=null, ink=false, drawing=false, busy=false;
-    const hosts=(sesion=null)=>(options?.anfitriones||[]).filter(a=>a.sede_id===(sesion?.sede_id||options?.organizacion_creador?.sede_id) && a.area_id===(sesion?.area_id||options?.organizacion_creador?.area_id));
+    const hosts=(sesion=null)=>{
+        const sede=sesion?.sede_id || Number(document.getElementById('new-session-sede')?.value);
+        const area=sesion?.area_id || Number(document.getElementById('new-session-area')?.value);
+        return (options?.anfitriones||[]).filter(a=>(a.sedes_ids||[a.sede_id]).includes(sede)&&(a.areas_ids||[a.area_id]).includes(area));
+    };
     function hostOptions(select, selected='', sesion=null, present=false) {
         select.replaceChildren(new Option(present?'Selecciona el anfitrión presente':'Por confirmar al iniciar',''));
         hosts(sesion).forEach(a=>select.add(new Option(a.nombre,a.id)));
@@ -71,6 +75,7 @@
         creation.querySelectorAll('select').forEach(s=>hostOptions(s,s.value));
         if(current)render(current);
     });
+    window.addEventListener('contexto-actividad-cambiado',()=>creation.querySelectorAll('select').forEach(s=>hostOptions(s,s.value)));
     const csrf=()=>startForm.querySelector('[name="csrfmiddlewaretoken"]').value;
     async function request(id, tail, method, data) {
         const r=await fetch(`/api/sesiones/${id}/subsesiones/${tail}`,{method,headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},...(data?{body:JSON.stringify(data)}:{})});

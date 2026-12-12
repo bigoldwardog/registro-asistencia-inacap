@@ -14,16 +14,14 @@ selectorRol.addEventListener('change', () => {
     document.getElementById('rol-nombre').value = rol?.nombre || '';
     document.getElementById('rol-superusuario').checked = Boolean(rol?.superusuario);
     actualizarDescripcionSuperusuario();
-    for (const clave of claves) {
-        form.elements[clave].value = rol?.[clave] || (clave === 'consultar' ? 'PROPIAS' : 'NINGUNA');
-        const ambito = rol?.ambitos?.[clave];
-        for (const dimension of ['sedes', 'areas']) {
-            const modo = form.elements[clave + '_' + dimension + '_modo'];
-            modo.value = ambito?.[dimension + '_modo'] || (rol ? 'TODAS' : 'PERFIL');
-            const opciones = form.querySelectorAll('input[name="' + clave + '_' + dimension + '"]');
-            for (const opcion of opciones) opcion.checked = (ambito?.[dimension] || []).includes(Number(opcion.value));
-            actualizarAmbito(modo);
-        }
+    for (const clave of claves) form.elements[clave].value = rol?.[clave] || (clave === 'consultar' ? 'PROPIAS' : 'NINGUNA');
+    const ambito = rol?.ambito_comun;
+    document.getElementById('ambito-revision').hidden = !ambito?.requiere_revision;
+    for (const dimension of ['sedes','areas']) {
+        const modo = form.elements[dimension+'_modo'];
+        modo.value = ambito?.[dimension+'_modo'] || 'PERFIL';
+        for(const opcion of form.querySelectorAll('input[name="'+dimension+'"]')) opcion.checked=(ambito?.[dimension]||[]).includes(Number(opcion.value));
+        actualizarAmbito(modo);
     }
 });
 
@@ -34,8 +32,11 @@ function mostrarUsuario() {
     const organizacion = document.getElementById('organizacion-form');
     document.getElementById('organizacion-usuario').value = usuario.usuario_id;
     document.getElementById('asignacion-usuario').value = usuario.usuario_id;
-    organizacion.elements.sede.value = usuario.sede_id || '';
-    organizacion.elements.area.value = usuario.area_id || '';
+    for(const dimension of ['sedes','areas']) {
+        const ids=usuario[dimension+'_ids']||[];
+        for(const opcion of organizacion.querySelectorAll('input[name="'+dimension+'"]')) opcion.checked=ids.includes(Number(opcion.value));
+    }
+    window.actualizarOrganizacionPerfil?.();
     document.getElementById('rol-actual').textContent = 'Rol actual · ' +
         (usuario.superusuario ? 'Superusuario inicial' : rol.nombre);
     asignacion.value = String(rol.id);
@@ -54,6 +55,17 @@ function mostrarUsuario() {
         lista.append(item);
         return;
     }
+    const ambitoComun=rol.ambito_comun;
+    const resumen=document.createElement('li');resumen.className='permiso-total';
+    const titulo=document.createElement('strong');titulo.textContent='Sedes y áreas permitidas';resumen.append(titulo);
+    if(ambitoComun?.requiere_revision){const aviso=document.createElement('span');aviso.textContent='Este rol conserva ámbitos anteriores distintos. Revisa y guarda su configuración común.';resumen.append(aviso);}
+    else for(const dimension of ['sedes','areas']) {
+        const modo=ambitoComun?.[dimension+'_modo']||'PERFIL';
+        let texto=modo==='PERFIL'?'Del perfil':modo==='TODAS'?'Todas':'Sin selección';
+        if(modo==='SELECCION')texto=[...form.querySelectorAll('input[name="'+dimension+'"]')].filter(o=>(ambitoComun[dimension]||[]).includes(Number(o.value))).map(o=>o.closest('label').textContent.trim()).join(', ');
+        const linea=document.createElement('span');linea.textContent=(dimension==='sedes'?'Sedes: ':'Áreas: ')+texto;resumen.append(linea);
+    }
+    lista.append(resumen);
     claves.forEach((clave, indice) => {
         const alcance = rol[clave];
         const ambito = rol.ambitos?.[clave];
@@ -67,20 +79,6 @@ function mostrarUsuario() {
         estado.textContent = alcance === 'NINGUNA' ? 'Sin acceso' : alcances[alcance];
         cabecera.append(titulo, estado);
         item.append(cabecera);
-        if (alcance !== 'NINGUNA') {
-            for (const dimension of ['sedes', 'areas']) {
-                const modo = ambito?.[dimension + '_modo'] || 'PERFIL';
-                let texto = modo === 'PERFIL' ? 'Del perfil' : 'Todas';
-                if (modo === 'SELECCION') {
-                    const opciones = form.querySelectorAll('input[name="' + clave + '_' + dimension + '"]');
-                    texto = [...opciones].filter(opcion => ambito[dimension].includes(Number(opcion.value))).map(opcion => opcion.closest('label').textContent.trim()).join(', ') || 'Sin selección';
-                }
-                const detalle = document.createElement('span');
-                detalle.className = 'permiso-dimension';
-                detalle.textContent = (dimension === 'sedes' ? 'Sedes: ' : 'Áreas: ') + texto;
-                item.append(detalle);
-            }
-        }
         lista.append(item);
     });
 }

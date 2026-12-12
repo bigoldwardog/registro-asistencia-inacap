@@ -17,8 +17,8 @@ import hashlib
 from .models import Usuarios, AccesoUsuario, RolAcceso
 from .permissions import migrar_cuentas
 from .views import auditar
-from .organizacion import (elegir_perfil, guardar_ambitos, datos_perfil,
-                           serializar_ambitos)
+from .organizacion import (elegir_perfiles, guardar_perfil, guardar_ambitos, datos_perfil, ambito_comun,
+                           serializar_ambitos, seleccion_publicada)
 from .models import AreaAcademica, SedeAcademica
 
 
@@ -61,7 +61,8 @@ def configuracion_inicial(request):
                 correo = request.POST.get('correo', '').strip().lower()
                 password = request.POST.get('password', '')
                 validate_email(correo)
-                sede, area = elegir_perfil(request.POST)
+                sedes_elegidas, areas_elegidas = elegir_perfiles(request.POST)
+                sede, area = sedes_elegidas[0], areas_elegidas[0]
                 password_valida(password)
                 if password != request.POST.get('password2'):
                     raise ValidationError('Las contraseñas no coinciden.')
@@ -71,7 +72,7 @@ def configuracion_inicial(request):
                         return redirect('login')
                     if not autorizada(request.session, estado):
                         raise ValidationError('Tu autorización venció. Valida nuevamente el código de configuración inicial.')
-                    usuario = crear_cuenta_inicial(estado, nombre, correo, password, sede, area, identidad=identidad)
+                    usuario = crear_cuenta_inicial(estado, nombre, correo, password, sede, area, identidad=identidad, sedes=sedes_elegidas, areas=areas_elegidas)
                     request.actor = usuario
                     auditar(request, 'CREAR_ADMINISTRADOR_INICIAL', 'usuario', usuario.id)
                 request.session.flush()
@@ -91,6 +92,7 @@ def configuracion_inicial(request):
         error, status = 'Hay otra configuración en curso. Espera unos segundos y vuelve a intentar.', 503
     modo = 'inicial' if autorizada(request.session, estado) else 'activacion'
     return render(request, 'cuenta.html', {'modo': modo, 'titulo': 'Crear cuenta de superusuario' if modo == 'inicial' else 'Configurar sistema',
+        'seleccion_sedes':seleccion_publicada(request.POST,'sedes','sede'), 'seleccion_areas':seleccion_publicada(request.POST,'areas','area'),
         'error': error, 'sedes': SedeAcademica.objects.order_by('nombre'), 'areas': AreaAcademica.objects.order_by('nombre')}, status=status)
 
 
@@ -171,7 +173,7 @@ def mi_cuenta(request):
                     if telefono and (len(telefono) > 32 or any(c not in '0123456789+ ()-' for c in telefono)
                                      or not any(c.isdigit() for c in telefono)):
                         raise ValidationError('Indica un teléfono válido o deja el campo vacío.')
-                    organizacion_nueva = elegir_perfil(request.POST) if ('sede' in request.POST or 'area' in request.POST) else None
+                    organizacion_nueva = elegir_perfiles(request.POST) if any(c in request.POST for c in ('sede','area','sedes','areas')) else None
                     with transaction.atomic():
                         if Usuarios.objects.filter(correo__iexact=correo).exclude(pk=actor.pk).exists():
                             raise ValidationError('Ya existe una cuenta con ese correo.')
@@ -183,11 +185,11 @@ def mi_cuenta(request):
                             campos.append('telefono')
                         actor.save(update_fields=campos)
                         if organizacion_nueva:
-                            sede, area = organizacion_nueva
-                            if AccesoUsuario.objects.filter(usuario=actor).update(sede=sede, area=area) != 1:
-                                raise ValidationError('La cuenta no tiene un perfil de acceso configurado. Contacta al administrador.')
+                            perfil = AccesoUsuario.objects.filter(usuario=actor).first()
+                            if not perfil: raise ValidationError('La cuenta no tiene un perfil de acceso configurado. Contacta al administrador.')
+                            guardar_perfil(perfil, *organizacion_nueva)
                         auditar(request, 'ACTUALIZAR_CUENTA', 'usuario', actor.id,
-                                despues={'sede_id': sede.pk, 'area_id': area.pk} if organizacion_nueva else None)
+                                despues=datos_perfil(actor) if organizacion_nueva else None)
                     mensaje = 'Información actualizada.'
             else:
                 raise ValidationError('Acción no disponible.')
@@ -199,7 +201,7 @@ def mi_cuenta(request):
     return render(request, 'perfil.html', {
         'actor': actor, 'origen': origen, 'seccion': seccion,
         'sedes': SedeAcademica.objects.order_by('nombre'), 'areas': AreaAcademica.objects.order_by('nombre'),
-        'organizacion': datos_perfil(actor), 'mostrar_datos': mostrar_datos, 'error': error, 'mensaje': mensaje,
+        'organizacion': datos_perfil(actor), 'seleccion_sedes':datos_perfil(actor)['sedes_ids'], 'seleccion_areas':datos_perfil(actor)['areas_ids'], 'mostrar_datos': mostrar_datos, 'error': error, 'mensaje': mensaje,
     })
 
 
@@ -241,24 +243,24 @@ def roles_permisos(request):
                     password = request.POST.get('password', '')
                     validate_email(correo)
                     password_valida(password)
-                    sede, area = elegir_perfil(request.POST)
+                    sedes_elegidas, areas_elegidas = elegir_perfiles(request.POST)
                     if Usuarios.objects.filter(correo__iexact=correo).exists():
                         raise ValidationError('Ya existe una cuenta con ese correo.')
                     rol = RolAcceso.objects.get(pk=request.POST.get('rol'))
                     usuario = Usuarios.objects.create(nombre=nombre, **identidad, correo=correo,
                         password_hash=make_password(password), rol='ANFITRION', activo=1)
-                    AccesoUsuario.objects.create(usuario=usuario, rol=rol, sede=sede, area=area)
+                    perfil = AccesoUsuario.objects.create(usuario=usuario, rol=rol)
+                    guardar_perfil(perfil, sedes_elegidas, areas_elegidas)
                     auditar(request, 'CREAR_USUARIO', 'usuario', usuario.pk,
                             despues={'nombre': nombre, 'correo': correo, 'rol': rol.nombre})
                     mensaje = 'Cuenta creada. El usuario puede actualizar sus datos y contraseña desde Mi cuenta.'
                 elif accion == 'perfil':
                     acceso_usuario = AccesoUsuario.objects.select_for_update().get(usuario_id=request.POST.get('usuario'))
-                    sede, area = elegir_perfil(request.POST)
-                    acceso_usuario.sede, acceso_usuario.area = sede, area
-                    acceso_usuario.save(update_fields=['sede', 'area'])
+                    sedes_elegidas, areas_elegidas = elegir_perfiles(request.POST)
+                    guardar_perfil(acceso_usuario, sedes_elegidas, areas_elegidas)
                     auditar(request, 'ASIGNAR_ORGANIZACION', 'usuario', acceso_usuario.usuario_id,
-                            despues={'sede_id': sede.id, 'area_id': area.id})
-                    mensaje = 'Sede y área guardadas.'
+                            despues={'sedes_ids':[x.pk for x in sedes_elegidas], 'areas_ids':[x.pk for x in areas_elegidas]})
+                    mensaje = 'Sedes y áreas guardadas.'
                 elif accion == 'asignar':
                     acceso_usuario = AccesoUsuario.objects.select_for_update().get(usuario_id=request.POST.get('usuario'))
                     if acceso_usuario.superusuario:
@@ -288,7 +290,7 @@ def roles_permisos(request):
             from django.urls import reverse
             seccion = 'crear' if accion == 'usuario' else 'usuarios'
             return redirect(reverse('roles_permisos') + '?seccion=' + seccion)
-    roles = list(RolAcceso.objects.order_by('nombre'))
+    roles = list(RolAcceso.objects.order_by('nombre').prefetch_related('ambitos__sedes','ambitos__areas'))
     for rol in roles:
         rol.permisos_visibles = [{'clave': clave, 'etiqueta': etiqueta, 'activo': getattr(rol, clave)}
                                 for clave, etiqueta in PERMISOS]
@@ -296,10 +298,12 @@ def roles_permisos(request):
         'seccion_roles': ({'usuario': 'crear', 'asignar': 'usuarios', 'perfil': 'usuarios'}.get(request.POST.get('accion'), 'configuracion') if request.method == 'POST' else request.GET.get('seccion', 'configuracion')),
         'actor': request.actor, 'roles': roles, 'permisos': PERMISOS, 'alcances': RolAcceso.ALCANCES,
         'roles_datos': [{**{clave: getattr(rol, clave) for clave in ('id', 'nombre', 'superusuario', *[p[0] for p in PERMISOS])},
-                         'ambitos': serializar_ambitos(rol)} for rol in roles],
+                         'ambitos': serializar_ambitos(rol), 'ambito_comun':ambito_comun(rol)} for rol in roles],
         'sedes': SedeAcademica.objects.order_by('nombre'), 'areas': AreaAcademica.objects.order_by('nombre'),
-        'usuarios_datos': list(AccesoUsuario.objects.values('usuario_id', 'rol_id', 'superusuario', 'sede_id', 'area_id')),
+        'usuarios_datos': [{**{k:getattr(p,k) for k in ('usuario_id','rol_id','superusuario','sede_id','area_id')}, **datos_perfil(p.usuario)} for p in AccesoUsuario.objects.select_related('usuario')],
         'cuentas': AccesoUsuario.objects.select_related('usuario', 'rol').order_by('usuario__nombre'),
+        'seleccion_sedes':seleccion_publicada(request.POST,'sedes','sede') if request.POST.get('accion')=='usuario' else [],
+        'seleccion_areas':seleccion_publicada(request.POST,'areas','area') if request.POST.get('accion')=='usuario' else [],
         'error': error, 'errores_rol': errores_rol,
-        'rol_envio': ({clave: request.POST.getlist(clave) for clave in ('nombre','rol_id','superusuario', *[p[0] for p in PERMISOS], *[accion+suffix for accion,_ in PERMISOS for suffix in ('_sedes_modo','_areas_modo','_sedes','_areas')])} if error and request.POST.get('accion') == 'rol' else {}),
+        'rol_envio': ({clave: request.POST.getlist(clave) for clave in ('nombre','rol_id','superusuario','sedes_modo','areas_modo','sedes','areas', *[p[0] for p in PERMISOS], *[accion+suffix for accion,_ in PERMISOS for suffix in ('_sedes_modo','_areas_modo','_sedes','_areas')])} if error and request.POST.get('accion') == 'rol' else {}),
     })

@@ -1,8 +1,10 @@
-<label>Sede<select name="sede" required>
-    <option value="">Selecciona una sede</option>
-    {% for sede in sedes %}<option value="{{ sede.pk }}">{{ sede.nombre }}</option>{% endfor %}
-</select></label>
-<label>Área académica<select name="area" required>
-    <option value="">Selecciona un área</option>
-    {% for area in areas %}<option value="{{ area.pk }}">{{ area.nombre }}</option>{% endfor %}
-</select></label>
+<fieldset class="perfil-asociaciones">
+<legend>Sedes y áreas del perfil</legend>
+<p>Puedes seleccionar más de una sede y más de un área académica.</p>
+<details class="perfil-multiple" data-perfil-multiple="sedes"><summary>Sedes <span data-seleccion-resumen></span></summary>
+<div class="perfil-opciones-multiples">{% for sede in sedes %}<label><input type="checkbox" name="sedes" value="{{ sede.pk }}" {% if sede.pk in seleccion_sedes %}checked{% endif %}> <span>{{ sede.nombre }}</span></label>{% endfor %}</div>
+<p class="perfil-seleccion-error" hidden>Selecciona al menos una sede.</p></details>
+<details class="perfil-multiple" data-perfil-multiple="areas"><summary>Áreas académicas <span data-seleccion-resumen></span></summary>
+<div class="perfil-opciones-multiples">{% for area in areas %}<label><input type="checkbox" name="areas" value="{{ area.pk }}" {% if area.pk in seleccion_areas %}checked{% endif %}> <span>{{ area.nombre }}</span></label>{% endfor %}</div>
+<p class="perfil-seleccion-error" hidden>Selecciona al menos un área académica.</p></details>
+</fieldset>

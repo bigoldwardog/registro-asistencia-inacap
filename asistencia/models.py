@@ -201,6 +201,9 @@ class AccesoUsuario(models.Model):
     sede = models.ForeignKey('SedeAcademica', models.PROTECT, null=True, blank=True)
     area = models.ForeignKey('AreaAcademica', models.PROTECT, null=True, blank=True)
 
+    sedes = models.ManyToManyField('SedeAcademica', blank=True, related_name='perfiles')
+    areas = models.ManyToManyField('AreaAcademica', blank=True, related_name='perfiles')
+
     class Meta:
         db_table = 'accesos_usuarios'
         constraints = [

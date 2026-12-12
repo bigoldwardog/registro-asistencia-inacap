@@ -8,7 +8,8 @@
     <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=perfil-roboto-rojo-barra-roja">
     <link rel="stylesheet" href="{% static 'css/perfil.css' %}?v=sede-area-editable-1">
     <script src="{% static 'js/perfil.js' %}?v=menu-cuenta-1" defer></script>
-    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=barra-lateral-fija-1">
+    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=perfil-multiple-1">
+<script src="{% static 'js/organizacion-perfil.js' %}?v=1" defer></script>
 </head>
 <body class="account-panel">
     <header class="site-header">
@@ -52,18 +53,7 @@
                         <input id="telefono" name="telefono" type="tel" maxlength="32" class="{% if actor.telefono %}perfil-oculto{% endif %}" value="{{ actor.telefono }}" autocomplete="tel">
                         {% if actor.telefono %}{% include "visibilidad_campo.html" with campo="telefono" %}{% endif %}
                     </div></div>
-                    <div class="form-group"><label for="perfil-sede">Sede</label>
-                        <select id="perfil-sede" name="sede" required>
-                            <option value="">Selecciona una sede</option>
-                            {% for sede in sedes %}<option value="{{ sede.pk }}"{% if sede.pk == organizacion.sede_id %} selected{% endif %}>{{ sede.nombre }}</option>{% endfor %}
-                        </select>
-                    </div>
-                    <div class="form-group"><label for="perfil-area">Área académica</label>
-                        <select id="perfil-area" name="area" required>
-                            <option value="">Selecciona un área</option>
-                            {% for area in areas %}<option value="{{ area.pk }}"{% if area.pk == organizacion.area_id %} selected{% endif %}>{{ area.nombre }}</option>{% endfor %}
-                        </select>
-                    </div>
+                    {% include "campos_organizacion.html" %}
                     {% endif %}
                     {% if seccion == 'password' %}
                     <div class="form-group"><label for="actual">Contraseña actual</label><input id="actual" name="actual" type="password" required maxlength="256" autocomplete="current-password"></div>

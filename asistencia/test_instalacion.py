@@ -163,3 +163,15 @@ class InstalacionTests(TestCase):
             call_command('generar_codigo_instalacion',salida=str(Path(settings.BASE_DIR)/'codigo-no-publicar.txt'))
         with tempfile.TemporaryDirectory() as carpeta, self.assertRaises(CommandError):
             call_command('generar_codigo_instalacion',salida=str(Path(carpeta)/'codigo.txt'),horas=169)
+
+
+    def test_primer_superusuario_con_varias_sedes_y_areas(self):
+        sede2=SedeAcademica.objects.create(nombre='Segunda sede inicial')
+        area2=AreaAcademica.objects.create(nombre='Segunda área inicial')
+        self.autorizar()
+        datos={**self.datos,'sedes':[self.sede.pk,sede2.pk],'areas':[self.area.pk,area2.pk]}
+        self.assertEqual(self.client.post('/configuracion-inicial/',datos).status_code,302)
+        perfil=AccesoUsuario.objects.get(usuario__correo=self.datos['correo'])
+        self.assertEqual(set(perfil.sedes.values_list('pk',flat=True)),{self.sede.pk,sede2.pk})
+        self.assertEqual(set(perfil.areas.values_list('pk',flat=True)),{self.area.pk,area2.pk})
+        self.assertTrue(perfil.superusuario)

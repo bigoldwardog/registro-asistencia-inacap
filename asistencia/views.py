@@ -387,7 +387,7 @@ def cerrar_sesion(request, sesion_id):
 @acceso()
 @require_GET
 def opciones_sesion(request):
-    query = Usuarios.objects.filter(activo=1)
+    query = Usuarios.objects.filter(activo=1).select_related('acceso_configurado__sede','acceso_configurado__area').prefetch_related('acceso_configurado__sedes','acceso_configurado__areas')
     from .organizacion import datos_perfil
     anfitriones = [{'id': usuario.id, 'nombre': usuario.nombre, **datos_perfil(usuario)} for usuario in query]
     return JsonResponse({'plantillas': [{'id': p.id, 'nombre': p.nombre, 'descripcion': p.descripcion,
@@ -431,7 +431,7 @@ def crear_sesion(request):
     from datetime import datetime
     from .domain import CHILE
     from .models import ContextoSesion, ProgramacionSesion
-    from .organizacion import datos_perfil, permite_contexto
+    from .organizacion import datos_perfil, permite_contexto, pertenece_contexto
     try:
         plantilla = PlantillasSesion.objects.get(id=int(str(data.get('plantilla_id'))), activa=1)
         programada = datetime.fromisoformat(data.get('fecha_programada', ''))
@@ -441,20 +441,28 @@ def crear_sesion(request):
     except (ValueError, TypeError, PlantillasSesion.DoesNotExist, Usuarios.DoesNotExist):
         raise ErrorFormulario('Selecciona una plantilla, una fecha y hora programadas válidas y, opcionalmente, un anfitrión previsto.')
     perfil = datos_perfil(request.actor)
-    if not perfil['sede_id'] or not perfil['area_id']:
-        raise ErrorFormulario('Completa tu sede y área en Mi cuenta antes de programar actividades.')
-    if not permite_contexto(request.actor, 'crear', perfil['sede_id'], perfil['area_id']):
+    if not perfil['sedes_ids'] or not perfil['areas_ids']:
+        raise ErrorFormulario('Completa tus sedes y áreas en Mi cuenta antes de programar actividades.')
+    elegidos = {}
+    for singular, plural in [('sede','sedes'),('area','areas')]:
+        valor = data.get(singular+'_id')
+        if valor in (None,'') and len(perfil[plural+'_ids']) == 1: valor = perfil[plural+'_ids'][0]
+        try: valor = int(str(valor))
+        except (ValueError,TypeError): raise ErrorFormulario('Selecciona la sede y el área de esta actividad.')
+        if valor not in perfil[plural+'_ids']: raise ErrorFormulario('La sede y el área deben pertenecer a tu perfil.',403)
+        elegidos[singular+'_id'] = valor
+    if not permite_contexto(request.actor, 'crear', elegidos['sede_id'], elegidos['area_id']):
         raise ErrorFormulario('No puedes programar en esta sede o área.', 403)
     campos = campos_por_etapa(list(plantilla.camposplantilla_set.order_by('orden', 'id').values('nombre', 'etiqueta', 'tipo', 'obligatorio', 'orden')))
     valores = validar_campos(campos, data.get('campos', {}), True)
     from .subsesiones import validar_creacion
     from .models import SubSesion
-    subsesiones = validar_creacion(data, perfil['sede_id'], perfil['area_id'])
+    subsesiones = validar_creacion(data, elegidos['sede_id'], elegidos['area_id'])
     with transaction.atomic():
         s = Sesiones.objects.create(plantilla=plantilla, anfitrion=None, nombre=nombre.strip(), estado='PROGRAMADA',
             fecha_inicio=None, token_qr=uuid.uuid4().hex,
             campos_definicion_json=json.dumps(campos, ensure_ascii=False), campos_valores_json=json.dumps(valores, ensure_ascii=False))
-        ContextoSesion.objects.create(sesion=s, sede_id=perfil['sede_id'], area_id=perfil['area_id'])
+        ContextoSesion.objects.create(sesion=s, **elegidos)
         ProgramacionSesion.objects.create(sesion=s, creador=request.actor, fecha_programada=programada, anfitrion_previsto=previsto, contempla_subsesiones=bool(subsesiones))
         for orden, valores_sub in enumerate(subsesiones, 1):
             SubSesion.objects.create(sesion=s, orden=orden, creador=request.actor, **valores_sub)
@@ -618,7 +626,7 @@ def afiche_qr(request, sesion_id):
 @errores
 def iniciar_sesion(request, sesion_id):
     from .models import ProgramacionSesion
-    from .organizacion import datos_perfil, permite_contexto
+    from .organizacion import datos_perfil, permite_contexto, pertenece_contexto
     data = cuerpo(request)
     with transaction.atomic():
         s = obtener_sesion(request, sesion_id, lock=True, accion='crear')
@@ -629,8 +637,7 @@ def iniciar_sesion(request, sesion_id):
         except (ValueError, TypeError, Usuarios.DoesNotExist):
             raise ErrorFormulario('Selecciona el anfitrión que está presente.')
         contexto = s.contexto
-        perfil = datos_perfil(anfitrion)
-        if (perfil['sede_id'],perfil['area_id']) != (contexto.sede_id,contexto.area_id):
+        if not pertenece_contexto(anfitrion, contexto.sede_id, contexto.area_id):
             raise ErrorFormulario('El anfitrión debe pertenecer a la sede y área de esta actividad.')
         firma = validar_png(data.get('firma'))
         if not isinstance(data.get('rut'), str):

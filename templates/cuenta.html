@@ -1,10 +1,11 @@
 {% load static %}
-<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ titulo }}</title><link rel="stylesheet" href="{% static 'css/styles.css' %}?v=cuenta-configuracion-campos-2">    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=botones-2">
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ titulo }}</title><link rel="stylesheet" href="{% static 'css/styles.css' %}?v=cuenta-configuracion-campos-2">    <link rel="stylesheet" href="{% static 'css/marca-encabezado.css' %}?v=perfil-multiple-1">
 {% if modo == 'login' %}
 <link rel="stylesheet" href="{% static 'css/acceso.css' %}?v=7">
 <link rel="preload" as="image" href="{% static 'img/acceso/sede-1.webp' %}">
 <script src="{% static 'js/acceso.js' %}?v=2" defer></script>
 {% endif %}
+<script src="{% static 'js/organizacion-perfil.js' %}?v=1" defer></script>
 </head>
 <body{% if modo == 'login' %} class="login-page"{% endif %}>
 <header class="site-header">

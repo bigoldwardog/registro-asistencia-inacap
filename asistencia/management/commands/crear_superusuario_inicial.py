@@ -14,8 +14,8 @@ class Command(BaseCommand):
         parser.add_argument('--apellido-paterno', required=True)
         parser.add_argument('--apellido-materno', default='')
         parser.add_argument('--correo', required=True)
-        parser.add_argument('--sede-id', type=int, required=True)
-        parser.add_argument('--area-id', type=int, required=True)
+        parser.add_argument('--sede-id', type=int, action='append', required=True)
+        parser.add_argument('--area-id', type=int, action='append', required=True)
     def handle(self, *args, **options):
         if Usuarios.objects.exists():
             raise CommandError('Ya existen cuentas. No se sobrescribió ninguna.')
@@ -25,8 +25,11 @@ class Command(BaseCommand):
             identidad = validar_identidad(options)
             nombre = nombre_completo(identidad)
             validate_email(correo)
-            sede = SedeAcademica.objects.get(pk=options['sede_id'])
-            area = AreaAcademica.objects.get(pk=options['area_id'])
+            sedes = list(SedeAcademica.objects.filter(pk__in=options['sede_id']).order_by('nombre'))
+            areas = list(AreaAcademica.objects.filter(pk__in=options['area_id']).order_by('nombre'))
+            if len(sedes)!=len(set(options['sede_id'])) or len(areas)!=len(set(options['area_id'])):
+                raise ValidationError('Selecciona sedes y áreas válidas.')
+            sede, area = sedes[0], areas[0]
             password = os.environ.get('INITIAL_ADMIN_PASSWORD')
             if password is None:
                 password = getpass('Contraseña inicial (no se muestra): ')
@@ -36,7 +39,7 @@ class Command(BaseCommand):
             from asistencia.instalacion import estado_bloqueado, crear_cuenta_inicial
             with transaction.atomic():
                 estado = estado_bloqueado()
-                crear_cuenta_inicial(estado, nombre, correo, password, sede, area, identidad=identidad)
+                crear_cuenta_inicial(estado, nombre, correo, password, sede, area, identidad=identidad, sedes=sedes, areas=areas)
         except (ValidationError, SedeAcademica.DoesNotExist, AreaAcademica.DoesNotExist) as error:
             raise CommandError('Datos inválidos: ' + str(error)) from None
         except IntegrityError:

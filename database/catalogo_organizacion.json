@@ -1,11 +1,12 @@
 {
   "fuentes": [
     "https://portal.inacap.cl/sedes",
-    "https://widgets.inacap.cl/widgetsportalcarreras/template.php",
-    "https://digital.inacap.cl/bienvenida/docs/guia-estudiantes-2026.pdf",
-    "https://portal.inacap.cl/carreras/area-mineria"
+    "https://portal.inacap.cl/carreras",
+    "https://portal.inacap.cl/carreras/area-energia",
+    "https://portal.inacap.cl/carreras/area-automatizacion-electronica-y-robotica",
+    "https://portal.inacap.cl/carreras/area-informatica-ciberseguridad-y-telecomunicaciones"
   ],
-  "fecha_revision": "2026-11-18",
+  "fecha_revision": "2026-12-12",
   "sedes": [
     "Arica",
     "Iquique",
@@ -51,9 +52,7 @@
     "Mecánica",
     "Minería",
     "Salud",
-    "Turismo y Hospitalidad",
-    "Electricidad, Electrónica y Telecomunicaciones",
-    "Energías Renovables y Eficiencia Energética"
+    "Turismo y Hospitalidad"
   ],
-  "nota": "Catálogo del portal complementado con las áreas publicadas en la guía oficial de estudiantes 2026."
+  "nota": "Áreas de la oferta académica vigente del portal de carreras. EEARTIC puede utilizarse como nombre de rol que agrupa varias áreas, no como área única."
 }

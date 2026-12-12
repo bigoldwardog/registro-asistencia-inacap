@@ -760,13 +760,14 @@ async function loadSessionOptions() {
         const data = await response.json();
         window.opcionesSesiones = data;
         window.dispatchEvent(new CustomEvent('opciones-sesion-cargadas', {detail:data}));
-        const selectorAnfitrion = document.querySelector('#new-session-host');
-        const mostrarOrganizacion = () => {
-            const perfil = data.organizacion_creador;
-            document.querySelector('#organizacion-sesion').textContent = perfil
-                ? 'Sede · ' + perfil.sede + ' / Área · ' + perfil.area : '';
-        };
-        selectorAnfitrion.addEventListener('change', mostrarOrganizacion);
+        for(const [id,dimension] of [['#new-session-sede','sedes'],['#new-session-area','areas']]) {
+            const selector=document.querySelector(id), items=data.organizacion_creador?.[dimension]||[];
+            selector.replaceChildren(new Option('Selecciona una opción',''));
+            items.forEach(item=>selector.add(new Option(item.nombre,item.id)));
+            if(items.length===1)selector.value=String(items[0].id);
+            selector.addEventListener('change',()=>window.dispatchEvent(new Event('contexto-actividad-cambiado')));
+        }
+        const mostrarOrganizacion = () => { document.querySelector('#organizacion-sesion').textContent='Selecciona una sede y un área de tu perfil para esta actividad.'; };
         availableTemplates = data.plantillas;
         for (const [selector, items] of [["#new-session-template", data.plantillas], ["#new-session-host", data.anfitriones]]) {
             const select = document.querySelector(selector);
@@ -795,6 +796,8 @@ createForm.addEventListener("submit", async (event) => {
                 nombre: document.querySelector("#new-session-name").value,
                 fecha_programada: document.querySelector("#fecha-programada").value,
                 plantilla_id: document.querySelector("#new-session-template").value,
+                sede_id: document.querySelector("#new-session-sede").value,
+                area_id: document.querySelector("#new-session-area").value,
                 anfitrion_id: document.querySelector("#new-session-host").value,
                 ...(window.subsesionesPayload ? window.subsesionesPayload() : {}),
                 campos: Object.fromEntries([...document.querySelectorAll("[data-template-field]")].map((input) => [input.dataset.templateField, input.value]))

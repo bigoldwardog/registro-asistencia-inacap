@@ -9,7 +9,7 @@ from django.utils import timezone
 from .access import acceso
 from .domain import ErrorFormulario, fecha_chile, normalizar_rut, validar_png, json_guardado
 from .models import SubSesion, Usuarios, ProgramacionSesion
-from .organizacion import datos_perfil
+from .organizacion import pertenece_contexto
 from .views import errores, cuerpo, obtener_sesion, auditar
 
 MAX_SUBSESIONES = 30
@@ -39,8 +39,7 @@ def validar_datos(datos, sede_id, area_id):
     if identificador not in (None,''):
         try: previsto=Usuarios.objects.get(pk=int(str(identificador)),activo=1)
         except (ValueError,TypeError,Usuarios.DoesNotExist): raise ErrorFormulario('Selecciona un anfitrión previsto válido para la subsesión.')
-        perfil=datos_perfil(previsto)
-        if (perfil['sede_id'],perfil['area_id'])!=(sede_id,area_id):
+        if not pertenece_contexto(previsto,sede_id,area_id):
             raise ErrorFormulario('El anfitrión de la subsesión debe pertenecer a la sede y área de la actividad principal.')
     return {'nombre':nombre.strip(),'anfitrion_previsto':previsto}
 
@@ -122,8 +121,7 @@ def iniciar(request,sesion_id,subsesion_id):
         if sesion.subsesiones.filter(estado='ABIERTA').exists(): raise ErrorFormulario('Cierra la subsesión en curso antes de iniciar la siguiente.',409)
         try: anfitrion=Usuarios.objects.get(pk=int(str(datos.get('anfitrion_id'))),activo=1)
         except (ValueError,TypeError,Usuarios.DoesNotExist): raise ErrorFormulario('Selecciona el anfitrión presente.')
-        perfil=datos_perfil(anfitrion)
-        if (perfil['sede_id'],perfil['area_id'])!=(sesion.contexto.sede_id,sesion.contexto.area_id):
+        if not pertenece_contexto(anfitrion,sesion.contexto.sede_id,sesion.contexto.area_id):
             raise ErrorFormulario('El anfitrión debe pertenecer a la sede y área de la actividad principal.')
         if not isinstance(datos.get('rut'),str): raise ErrorFormulario('Indica un RUT válido para el anfitrión.')
         rut=normalizar_rut(datos['rut'])

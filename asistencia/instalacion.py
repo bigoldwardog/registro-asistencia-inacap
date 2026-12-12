@@ -59,7 +59,7 @@ def verificar_codigo(codigo):
     return {'prueba': prueba_autorizacion(estado), 'vence': (ahora + timedelta(minutes=10)).timestamp()}, '', 200
 
 
-def crear_cuenta_inicial(estado, nombre, correo, password, sede, area, *, identidad=None):
+def crear_cuenta_inicial(estado, nombre, correo, password, sede, area, *, identidad=None, sedes=None, areas=None):
     # El llamador conserva el bloqueo hasta terminar cuenta, perfil y marca de activación.
     if cerrada(estado):
         raise ValidationError('La configuración inicial ya fue completada.')
@@ -69,7 +69,9 @@ def crear_cuenta_inicial(estado, nombre, correo, password, sede, area, *, identi
     nombre = nombre_completo(identidad)
     usuario = Usuarios.objects.create(nombre=nombre, **identidad, correo=correo, password_hash=make_password(password), rol='ADMINISTRADOR', activo=1)
     rol = RolAcceso.objects.get(nombre='Superusuario')
-    AccesoUsuario.objects.create(usuario=usuario, rol=rol, superusuario=True, sede=sede, area=area)
+    from .organizacion import guardar_perfil
+    perfil = AccesoUsuario.objects.create(usuario=usuario, rol=rol, superusuario=True, sede=sede, area=area)
+    guardar_perfil(perfil, sedes or [sede], areas or [area])
     estado.completada_en = timezone.now()
     estado.codigo_hash = ''
     estado.codigo_vence_en = None

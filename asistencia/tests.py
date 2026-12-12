@@ -53,6 +53,26 @@ class SistemaTests(TransactionTestCase):
         self.a = self.login(self.admin); self.h = self.login(self.host); self.o = self.login(self.other)
         self.png = firma_png()
 
+    def test_catalogo_vigente_conserva_perfiles_y_permisos(self):
+        from .models import AccesoUsuario, AreaAcademica, AmbitoPermiso
+        from .organizacion import cargar_catalogo as cargar_organizacion
+        perfil = AccesoUsuario.objects.get(usuario=self.host)
+        anterior = AreaAcademica.objects.create(nombre='Electricidad, Electrónica y Telecomunicaciones')
+        perfil.area = anterior
+        perfil.save(update_fields=['area'])
+        perfil.areas.add(anterior)
+        regla, _ = AmbitoPermiso.objects.get_or_create(rol=perfil.rol, accion='consultar')
+        regla.areas.add(anterior)
+        cargar_organizacion()
+        energia = AreaAcademica.objects.get(nombre='Energía')
+        perfil.refresh_from_db()
+        self.assertEqual(perfil.area_id, energia.pk)
+        self.assertTrue(perfil.areas.filter(pk=energia.pk).exists())
+        self.assertTrue(regla.areas.filter(pk=energia.pk).exists())
+        self.assertFalse(AreaAcademica.objects.filter(pk=anterior.pk).exists())
+        cargar_organizacion()
+        self.assertEqual(AreaAcademica.objects.filter(nombre='Energía').count(), 1)
+
     def login(self, usuario):
         client = Client(); session = client.session; session['usuario_id'] = usuario.id; from .access import firma_credencial; session['credencial_firma'] = firma_credencial(usuario); session.save(); return client
 
@@ -927,3 +947,75 @@ class SistemaTests(TransactionTestCase):
         self.assertIn('consultar_areas_modo',r.context['errores_rol'])
         self.assertEqual(r.context['rol_envio']['rol_id'],[str(rol.pk)])
         rol.refresh_from_db();self.assertEqual(rol.nombre,'Docente')
+
+
+    def test_perfil_multiple_creacion_y_configuracion_comun_del_rol(self):
+        from .models import RolAcceso,AccesoUsuario,SedeAcademica,AreaAcademica
+        from .organizacion import datos_perfil
+        sede2=SedeAcademica.objects.exclude(pk=self.sede.pk).first();area2=AreaAcademica.objects.exclude(pk=self.area.pk).first()
+        datos={'accion':'rol','nombre':'Coordinador multisede','consultar':'TODAS','crear':'TODAS','cerrar':'TODAS','observaciones':'TODAS','exportar':'TODAS',
+            'sedes_modo':'SELECCION','sedes':[self.sede.pk,sede2.pk],'areas_modo':'SELECCION','areas':[self.area.pk,area2.pk]}
+        r=self.a.post('/roles-permisos/',datos);self.assertEqual(r.status_code,302,r.content)
+        rol=RolAcceso.objects.get(nombre=datos['nombre'])
+        for regla in rol.ambitos.all():
+            self.assertEqual(set(regla.sedes.values_list('pk',flat=True)),{self.sede.pk,sede2.pk})
+            self.assertEqual(set(regla.areas.values_list('pk',flat=True)),{self.area.pk,area2.pk})
+        usuario={'accion':'usuario','nombres':'María José','apellido_paterno':'Prueba','correo':'multi@example.com','password':'Prueba-valida-2026!',
+            'rol':rol.pk,'sedes':[self.sede.pk,sede2.pk],'areas':[self.area.pk,area2.pk]}
+        self.assertEqual(self.a.post('/roles-permisos/',usuario).status_code,302)
+        u=Usuarios.objects.get(correo=usuario['correo']);perfil=AccesoUsuario.objects.get(usuario=u)
+        self.assertEqual(perfil.sedes.count(),2);self.assertEqual(perfil.areas.count(),2)
+        self.assertEqual(set(datos_perfil(u)['sedes_ids']),{self.sede.pk,sede2.pk})
+        pagina=self.a.get('/roles-permisos/').content.decode()
+        self.assertEqual(pagina.count('data-ambito-modo='),2)
+        self.assertNotIn('name="consultar_sedes_modo"',pagina)
+
+    def test_multisedes_consulta_inicio_y_contexto_de_actividad(self):
+        from .models import AccesoUsuario,SedeAcademica,AreaAcademica,ContextoSesion
+        from .organizacion import guardar_perfil
+        from .permissions import tiene_permiso
+        anterior=self.crear('Registro de asistencia')
+        sede2=SedeAcademica.objects.exclude(pk=self.sede.pk).first();area2=AreaAcademica.objects.exclude(pk=self.area.pk).first()
+        guardar_perfil(AccesoUsuario.objects.get(usuario=self.host),[self.sede,sede2],[self.area,area2])
+        p=AccesoUsuario.objects.get(usuario=self.host);p.rol.consultar='TODAS';p.rol.save()
+        otra=self.crear('Registro de asistencia',client=self.a)
+        ContextoSesion.objects.filter(sesion=otra).update(sede=sede2,area=area2)
+        otra.refresh_from_db();self.assertTrue(tiene_permiso(self.host,'consultar',otra))
+        self.assertTrue(tiene_permiso(self.host,'crear',otra))
+        self.assertEqual(self.h.get(f'/api/sesiones/{otra.pk}/asistencias/lista/').status_code,200)
+        plantilla=PlantillasSesion.objects.get(nombre='Registro de asistencia')
+        datos={'nombre':'Nueva actividad multisede','plantilla_id':plantilla.pk,'fecha_programada':'2026-12-20T10:00','campos':{'tema':'Tema','lugar':'Lugar'}}
+        r=self.h.post('/api/sesiones/crear/',datos,content_type='application/json');self.assertEqual(r.status_code,400)
+        datos.update(sede_id=sede2.pk,area_id=area2.pk)
+        r=self.h.post('/api/sesiones/crear/',datos,content_type='application/json');self.assertEqual(r.status_code,201,r.content)
+        creada=Sesiones.objects.get(pk=r.json()['id']);self.assertEqual((creada.contexto.sede_id,creada.contexto.area_id),(sede2.pk,area2.pk))
+        r=self.h.post(f'/api/sesiones/{creada.pk}/iniciar/',{'anfitrion_id':self.host.pk,'rut':'11111111-1','firma':self.png},content_type='application/json');self.assertEqual(r.status_code,200,r.content)
+        anterior.refresh_from_db();self.assertEqual(anterior.contexto.sede_id,self.sede.pk)
+
+    def test_ambito_comun_invalido_preserva_error_y_edicion_multiple(self):
+        from .models import RolAcceso,AccesoUsuario,SedeAcademica,AreaAcademica
+        datos={'accion':'rol','nombre':'Sin sedes','consultar':'TODAS','sedes_modo':'SELECCION','areas_modo':'PERFIL'}
+        r=self.a.post('/roles-permisos/',datos);self.assertContains(r,'selecciona al menos una sede')
+        self.assertIn('sedes_modo',r.context['errores_rol']);self.assertFalse(RolAcceso.objects.filter(nombre='Sin sedes').exists())
+        sede2=SedeAcademica.objects.exclude(pk=self.sede.pk).first();area2=AreaAcademica.objects.exclude(pk=self.area.pk).first()
+        datos={'accion':'guardar','actual':'Prueba-valida-2026!','nombres':'Docente','apellido_paterno':'Prueba','correo':self.host.correo,
+            'sedes':[self.sede.pk,sede2.pk],'areas':[self.area.pk,area2.pk]}
+        self.assertContains(self.h.post('/mi-cuenta/',datos),'Información actualizada.')
+        perfil=AccesoUsuario.objects.get(usuario=self.host);self.assertEqual(perfil.sedes.count(),2);self.assertEqual(perfil.areas.count(),2)
+        datos['sedes']=['99999999'];self.assertContains(self.h.post('/mi-cuenta/',datos),'Selecciona una sede y un área académica válidas.')
+        self.assertEqual(perfil.sedes.count(),2)
+
+
+    def test_migracion_copia_pertenencia_anterior_sin_cambiar_actividades(self):
+        from importlib import import_module
+        from django.apps import apps
+        from types import SimpleNamespace
+        from .models import AccesoUsuario
+        s=self.crear('Registro de asistencia')
+        perfil=AccesoUsuario.objects.get(usuario=self.host)
+        self.assertFalse(perfil.sedes.exists())
+        migracion=import_module('asistencia.migrations.0010_perfiles_sedes_areas_multiples')
+        migracion.copiar_asociaciones(apps,SimpleNamespace(connection=connection))
+        self.assertEqual(list(perfil.sedes.values_list('pk',flat=True)),[self.sede.pk])
+        self.assertEqual(list(perfil.areas.values_list('pk',flat=True)),[self.area.pk])
+        s.refresh_from_db();self.assertEqual(s.contexto.sede_id,self.sede.pk)

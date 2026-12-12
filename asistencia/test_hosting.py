@@ -44,7 +44,7 @@ class PreparacionHostingTests(SimpleTestCase):
                 r=self.ejecutar(['preparar_sistema'],env)
                 self.assertEqual(r.returncode,0,r.stderr)
             env['INITIAL_ADMIN_PASSWORD']='Clave-ficticia-inicial-2026!'
-            args=['crear_superusuario_inicial','--nombres','Cuenta','--apellido-paterno','Prueba','--correo','prueba@example.invalid','--sede-id','1','--area-id','1']
+            args=['crear_superusuario_inicial','--nombres','Cuenta','--apellido-paterno','Prueba','--correo','prueba@example.invalid','--sede-id','1','--sede-id','2','--area-id','1','--area-id','2']
             r=self.ejecutar(args,env)
             self.assertEqual(r.returncode,0,r.stderr)
             self.assertNotIn(env['INITIAL_ADMIN_PASSWORD'],r.stdout+r.stderr)
