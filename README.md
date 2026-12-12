@@ -4,6 +4,12 @@ Aplicación Django para programar actividades, iniciarlas con la firma del anfit
 
 Demo publicada: https://registro-asistencia-inacap.vercel.app/ingresar/ . La demo usa PostgreSQL en Neon con el modelo normalizado. La entrega para el cliente admite MySQL 8.
 
+## Informe final y estado de entrega
+
+El [informe final de Salgado y Flores](docs/informes/INFORME_FINAL_Salgado_Flores.docx), actualizado al **12 de diciembre de 2026**, continúa E2 con los ocho apartados solicitados: resumen, alcance prometido/logrado, diseño y ERD final, despliegue, traspaso técnico, pruebas, manual por tareas y mantención. También está disponible en [Markdown](docs/informes/INFORME_FINAL_Salgado_Flores.md), con diagramas SVG ampliables y [evidencia de su revisión](docs/informes/VERIFICACION_INFORME_FINAL.md).
+
+La demo académica está operativa; la entrega en el hosting MySQL del cliente y la transferencia de cuentas y respaldos siguen pendientes de aceptación. El informe distingue las pruebas verificadas de las metas aún no medidas. El aviso institucional de privacidad, consentimiento y política de retención de E2 requieren definición y validación; no se declara cumplimiento jurídico integral. Las capturas nuevas son vistas públicas reales; las capturas internas actuales quedan para la aceptación sin divulgar asistentes, firmas ni QR activos.
+
 ## Instalación y primer acceso
 
 Python 3.13 y Django 5.2 LTS. MySQL 8 es el motor de entrega; SQLite se mantiene para desarrollo y PostgreSQL para compatibilidad con la demo.
@@ -19,7 +25,7 @@ En una base nueva, abre `/configuracion-inicial/` desde cualquier equipo con acc
 
 Para MySQL, configura `DATABASE_URL` de forma privada antes de preparar el sistema. Consulta [instalación y migración MySQL](docs/MODELADO_MYSQL.md). Los archivos `.env` no se cargan automáticamente: el hosting o la consola deben proporcionar las variables. Nunca publiques sus valores.
 
-`preparar_sistema` aplica migraciones, importa el esquema anterior si corresponde y carga catálogos. No crea personas ni actividades de prueba. En SQLite respalda antes de normalizar una base anterior; conserva sus tablas originales. Para trasladar datos a otro motor se usa `importar_legado` con destino vacío, antes de cargar catálogos. No ejecutes los SQL históricos `schema.sql` o `seed.sql` para instalar esta versión.
+`preparar_sistema` aplica migraciones, importa el esquema anterior si corresponde y carga catálogos. No crea personas ni actividades de prueba. En SQLite respalda antes de normalizar una base anterior; conserva sus tablas originales. `importar_legado` sirve para esquemas anteriores y un destino vacío, antes de cargar catálogos. Para trasladar los datos actuales de Neon a MySQL debe exportarse el modelo normalizado vigente: sus tablas archivadas no reciben registros nuevos y no son un origen actualizado. No ejecutes los SQL históricos `schema.sql` o `seed.sql` para instalar esta versión.
 
 ## Funciones
 

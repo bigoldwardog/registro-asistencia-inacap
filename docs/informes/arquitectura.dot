@@ -1,0 +1,7 @@
+digraph G {graph [rankdir=TB,bgcolor="white",pad="0.2",nodesep=.35,ranksep=.45];node [shape=box,style="rounded,filled",fillcolor="#f3f3f3",fontname="Arial",fontsize=14,margin=.16];edge [fontname="Arial",fontsize=11,color="#555555"];movil [label="Teléfono del asistente
+QR → formulario → firma"];gestion [label="Navegador de gestión
+cuentas, actividades y roles"];vercel [label="Vercel · Django 5.2 / Python 3.13
+HTML, CSS, JS y lógica de negocio",fillcolor="#fff0f0"];neon [label="Neon · PostgreSQL 18.7
+registros, firmas, sesiones y caché"];archivo [label="Descarga bajo demanda
+PDF / XLSX en memoria"];git [label="GitHub main
+repo de desarrollo + espejo oficial"];movil -> vercel [label="HTTPS"];gestion -> vercel [label="HTTPS"];vercel -> neon [label="ORM / TLS"];vercel -> archivo;git -> vercel [label="despliegue automático"];}
