@@ -25,8 +25,10 @@ def cargar_catalogo():
                 ContextoSesion.objects.filter(**{campo: duplicado}).update(**{campo: principal})
                 for perfil in AccesoUsuario.objects.filter(**{clave: duplicado}):
                     getattr(perfil, clave).add(principal)
+                    getattr(perfil, clave).remove(duplicado)
                 for regla in AmbitoPermiso.objects.filter(**{clave: duplicado}):
                     getattr(regla, clave).add(principal)
+                    getattr(regla, clave).remove(duplicado)
                 duplicado.delete()
             if principal.nombre != nombre:
                 principal.nombre = nombre

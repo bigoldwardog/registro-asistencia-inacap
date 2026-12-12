@@ -1,6 +1,6 @@
 # Demostración en Vercel
 
-Preparación del 18 de noviembre de 2026. Destino: demostración académica pública y temporal, separada del hosting definitivo del cliente. La base Neon production ya está inicializada y auditada; el recorrido de firmas y exportaciones se probó en una rama aislada. Vercel aún no está desplegado.
+Guía actualizada el 12 de diciembre de 2026. La demo académica está desplegada en Vercel con PostgreSQL en Neon, separada del hosting definitivo del cliente. La siguiente versión local incorpora un esquema normalizado; requiere una migración coordinada antes de publicarse. Consulta MODELADO_MYSQL.md.
 
 ## Recursos necesarios
 
@@ -35,15 +35,11 @@ Desde el entorno virtual local, establecer las mismas variables de producción y
 .\.venv\Scripts\python.exe manage.py auditar_integridad
 ```
 
-El comando crea las tablas originales y de Django, catálogos y caché compartida. Se puede repetir sin borrar cuentas ni firmas. No usar `seed.sql`. Las migraciones se ejecutan como paso explícito, nunca al importar la aplicación ni durante solicitudes o builds concurrentes. Guardar un respaldo antes de actualizar una base con datos.
+El comando crea las tablas normalizadas y de Django, importa el legado si corresponde y carga catálogos y caché compartida. Se puede repetir sin borrar cuentas ni firmas. No usar `seed.sql`. Las migraciones se ejecutan como paso explícito, nunca al importar la aplicación ni durante solicitudes o builds concurrentes. Guardar un respaldo antes de actualizar una base con datos.
 
-Genera un código de configuración inicial para la instancia vacía, con las mismas variables de la base de destino en tu entorno privado:
+En una base nueva, abrir la URL pública lleva directamente a crear el primer superusuario. También se puede entrar por `/configuracion-inicial/`. No hay código de instalación. Se solicitan Nombres, Apellido paterno, Apellido materno opcional, correo, contraseña y una o más sedes y áreas. Al guardar la primera cuenta se cierra de forma permanente el alta inicial.
 
-```powershell
-.\.venv\Scripts\python.exe manage.py generar_codigo_instalacion --salida "$env:USERPROFILE\codigo-configuracion-inicial.txt"
-```
-
-Entrega el código al cliente de forma privada. Él abre `https://SU-DOMINIO/configuracion-inicial/` desde su dispositivo, valida el código y elige sus datos, sede, área y contraseña. El código vence en 72 horas y se consume al crear el primer superusuario. Las actualizaciones no reabren el asistente; las instalaciones que ya tienen cuentas quedan cerradas por la migración 0007. No generar códigos ni borrar usuarios de la demo existente.
+La instalación se identifica por la base y su marca de finalización, no por el computador, navegador o redespliegue. No borrar cuentas ni restablecer la demo para aplicar una actualización. Para pasar al modelo normalizado, poner la aplicación en mantenimiento, respaldar, preparar e importar la base con el código nuevo y comprobarla antes de reabrir el despliegue. No publicar el código nuevo atendiendo solicitudes contra las tablas anteriores. Las migraciones se ejecutan explícitamente, con respaldo y sin introducir credenciales en Git.
 
 La alternativa `crear_superusuario_inicial` permanece disponible para el operador que prefiera consola. No dejar `INITIAL_ADMIN_PASSWORD` en Vercel. La recuperación de una cuenta existente se hace con `recuperar_usuario`.
 
@@ -70,3 +66,10 @@ Fuentes: [Django en Vercel](https://vercel.com/docs/frameworks/full-stack/django
 La herramienta oficial Neon 9.6.0 quedó autenticada y vinculada a production. `.env.local` conserva las conexiones agrupada y directa y la clave privada Django, excluidas de Git. Se usa psycopg 3, conexiones sin persistencia entre solicitudes, comprobación de salud y cursores del servidor deshabilitados para el pooler. La conexión directa se utilizó para inicializar; la agrupada fue comprobada con login y caché. No se agregó autenticación ni servicios de IA a la aplicación.
 
 La demo fue activada posteriormente y probada en clase, según lo confirmado por el usuario. Los recuentos vacíos de noviembre corresponden a la verificación anterior a su activación; no describen su contenido actual. No ejecutar de nuevo una inicialización si solo se necesita arrancar la web; las futuras actualizaciones del esquema se preparan explícitamente.
+
+
+## Pausa de despliegue durante la migración del modelo
+
+`vercel.json` fija temporalmente `git.deploymentEnabled: false`. Los pushes del modelo normalizado actualizan GitHub sin desplegar automáticamente código contra la base antigua. La demo publicada sigue funcionando. Antes de reactivar los despliegues, aplicar el procedimiento de respaldo, mantenimiento, migración e importación de MODELADO_MYSQL.md, comprobar el destino y después retirar esta pausa y publicar de forma coordinada. Esta opción no sustituye la migración ni modifica datos de Neon.
+
+Referencia: https://vercel.com/docs/project-configuration/git-configuration#gitdeploymentenabled

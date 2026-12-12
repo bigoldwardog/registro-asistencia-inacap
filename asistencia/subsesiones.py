@@ -92,7 +92,7 @@ def agregar(request,sesion_id):
         if sesion.subsesiones.count()>=MAX_SUBSESIONES: raise ErrorFormulario('Se alcanzó el máximo de 30 subsesiones.')
         if not hasattr(sesion,'programacion'): raise ErrorFormulario('Esta actividad antigua no admite programación de subsesiones.',409)
         valores=validar_datos(datos,sesion.contexto.sede_id,sesion.contexto.area_id)
-        orden=(sesion.subsesiones.aggregate(maximo=Max('orden'))['maximo'] or 0)+1
+        orden=(SubSesion.todos.filter(sesion=sesion).aggregate(maximo=Max('orden'))['maximo'] or 0)+1
         sub=SubSesion.objects.create(sesion=sesion,orden=orden,creador=request.actor,**valores)
         ProgramacionSesion.objects.filter(sesion=sesion).update(contempla_subsesiones=True)
         auditar(request,'AGREGAR_SUBSESION','sesion',sesion.pk,despues=serializar(sub))
@@ -110,7 +110,8 @@ def editar(request,sesion_id,subsesion_id):
         if sub.estado!='PROGRAMADA': raise ErrorFormulario('Una subsesión iniciada conserva sus datos y no se puede eliminar.',409)
         antes=serializar(sub)
         if request.method=='DELETE':
-            sub.delete()
+            sub.activo=False
+            sub.save(update_fields=['activo'])
             if not sesion.subsesiones.exists(): ProgramacionSesion.objects.filter(sesion=sesion).update(contempla_subsesiones=False)
             auditar(request,'ELIMINAR_SUBSESION','sesion',sesion.pk,antes=antes)
             return JsonResponse({'mensaje':'Subsesión eliminada.'})

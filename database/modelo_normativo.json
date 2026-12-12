@@ -1,0 +1,2015 @@
+{
+  "tablas": [
+    {
+      "modelo": "AccesoUsuario",
+      "tabla": "acceso_usuario",
+      "prefijo": "acu",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "acu_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "base_unica",
+          "columna": "acu_base_unica",
+          "tipo": "BigIntegerField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "usuario",
+          "columna": "usu_id",
+          "tipo": "OneToOneField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "rol",
+          "columna": "rol_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "superusuario",
+          "columna": "acu_superusuario",
+          "tipo": "BooleanField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "sede",
+          "columna": "sed_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "area",
+          "columna": "are_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": true
+        }
+      ]
+    },
+    {
+      "modelo": "AmbitoPermiso",
+      "tabla": "ambito_permiso",
+      "prefijo": "amb",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "amb_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "rol",
+          "columna": "rol_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "accion",
+          "columna": "amb_accion",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "modo_sedes",
+          "columna": "amb_modo_sedes",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "modo_areas",
+          "columna": "amb_modo_areas",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "AreaAcademica",
+      "tabla": "area_academica",
+      "prefijo": "are",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "are_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "activo",
+          "columna": "are_activo",
+          "tipo": "BooleanField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "nombre",
+          "columna": "are_nombre",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "Asistencias",
+      "tabla": "asistencia",
+      "prefijo": "asi",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "asi_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "sesion",
+          "columna": "ses_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "asistente",
+          "columna": "ast_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "nombre_registrado",
+          "columna": "asi_nombre_registrado",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "nombres_registrados",
+          "columna": "asi_nombres_registrados",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "apellido_paterno_registrado",
+          "columna": "asi_apellido_paterno_registrado",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "apellido_materno_registrado",
+          "columna": "asi_apellido_materno_registrado",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "cargo_registrado",
+          "columna": "asi_cargo_registrado",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "campos_participante_json",
+          "columna": "asi_campos_participante_json",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "registro_token",
+          "columna": "asi_registro_token",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "rut_registrado",
+          "columna": "asi_rut_registrado",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "telefono_registrado",
+          "columna": "asi_telefono_registrado",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "correo_registrado",
+          "columna": "asi_correo_registrado",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "estado",
+          "columna": "asi_estado",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "fecha_registro",
+          "columna": "asi_fecha_registro",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "fecha_firma",
+          "columna": "asi_fecha_firma",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": true
+        }
+      ]
+    },
+    {
+      "modelo": "Asistentes",
+      "tabla": "asistente",
+      "prefijo": "ast",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "ast_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "activo",
+          "columna": "ast_activo",
+          "tipo": "BooleanField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "rut",
+          "columna": "ast_rut",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "nombre",
+          "columna": "ast_nombre",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "nombres",
+          "columna": "ast_nombres",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "apellido_paterno",
+          "columna": "ast_apellido_paterno",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "apellido_materno",
+          "columna": "ast_apellido_materno",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "telefono",
+          "columna": "ast_telefono",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "correo",
+          "columna": "ast_correo",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "fecha_creacion",
+          "columna": "ast_fecha_creacion",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "fecha_actualizacion",
+          "columna": "ast_fecha_actualizacion",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "CamposPlantilla",
+      "tabla": "campo_plantilla",
+      "prefijo": "cpl",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "cpl_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "plantilla",
+          "columna": "pls_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "nombre",
+          "columna": "cpl_nombre",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "etiqueta",
+          "columna": "cpl_etiqueta",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "tipo",
+          "columna": "cpl_tipo",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "obligatorio",
+          "columna": "cpl_obligatorio",
+          "tipo": "BooleanField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "orden",
+          "columna": "cpl_orden",
+          "tipo": "IntegerField",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "CampoSesion",
+      "tabla": "campo_sesion",
+      "prefijo": "cfs",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "cfs_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "sesion",
+          "columna": "ses_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "clave",
+          "columna": "cfs_clave",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "etiqueta",
+          "columna": "cfs_etiqueta",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "tipo",
+          "columna": "cfs_tipo",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "obligatorio",
+          "columna": "cfs_obligatorio",
+          "tipo": "BooleanField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "orden",
+          "columna": "cfs_orden",
+          "tipo": "PositiveSmallIntegerField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "etapa",
+          "columna": "cfs_etapa",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "ConfiguracionInicial",
+      "tabla": "configuracion_inicial",
+      "prefijo": "cin",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "cin_id",
+          "tipo": "BigIntegerField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "completada_en",
+          "columna": "cin_completada_en",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "normalizada_en",
+          "columna": "cin_normalizada_en",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": true
+        }
+      ]
+    },
+    {
+      "modelo": "ContextoSesion",
+      "tabla": "contexto_sesion",
+      "prefijo": "cse",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "cse_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "sesion",
+          "columna": "ses_id",
+          "tipo": "OneToOneField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "sede",
+          "columna": "sed_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "area",
+          "columna": "are_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "Auditoria",
+      "tabla": "evento_auditoria",
+      "prefijo": "aud",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "aud_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "usuario",
+          "columna": "usu_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "accion",
+          "columna": "aud_accion",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "entidad",
+          "columna": "aud_entidad",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "entidad_id",
+          "columna": "aud_entidad_id",
+          "tipo": "BigIntegerField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "datos_anteriores_json",
+          "columna": "aud_datos_anteriores_json",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "datos_nuevos_json",
+          "columna": "aud_datos_nuevos_json",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "fecha",
+          "columna": "aud_fecha",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "FirmasAdicionales",
+      "tabla": "firma_adicional",
+      "prefijo": "fad",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "fad_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "asistencia",
+          "columna": "asi_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "tipo",
+          "columna": "fad_tipo",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "imagen",
+          "columna": "fad_imagen",
+          "tipo": "BinaryField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "formato",
+          "columna": "fad_formato",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "fecha_creacion",
+          "columna": "fad_fecha_creacion",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "Firmas",
+      "tabla": "firma_asistencia",
+      "prefijo": "fir",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "fir_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "asistencia",
+          "columna": "asi_id",
+          "tipo": "OneToOneField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "imagen",
+          "columna": "fir_imagen",
+          "tipo": "BinaryField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "formato",
+          "columna": "fir_formato",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "fecha_creacion",
+          "columna": "fir_fecha_creacion",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "FirmasDevolucion",
+      "tabla": "firma_devolucion",
+      "prefijo": "fde",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "fde_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "asistencia",
+          "columna": "asi_id",
+          "tipo": "OneToOneField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "imagen",
+          "columna": "fde_imagen",
+          "tipo": "BinaryField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "formato",
+          "columna": "fde_formato",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "fecha_creacion",
+          "columna": "fde_fecha_creacion",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "FirmaSubSesion",
+      "tabla": "firma_subsesion",
+      "prefijo": "fsu",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "fsu_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "subsesion",
+          "columna": "sub_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "asistencia",
+          "columna": "asi_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "tipo",
+          "columna": "fsu_tipo",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "imagen",
+          "columna": "fsu_imagen",
+          "tipo": "BinaryField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "fecha_creacion",
+          "columna": "fsu_fecha_creacion",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "PerfilArea",
+      "tabla": "perfil_area",
+      "prefijo": "par",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "par_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "accesousuario",
+          "columna": "acu_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "areaacademica",
+          "columna": "are_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "PerfilSede",
+      "tabla": "perfil_sede",
+      "prefijo": "pse",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "pse_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "accesousuario",
+          "columna": "acu_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "sedeacademica",
+          "columna": "sed_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "PermisoArea",
+      "tabla": "permiso_area",
+      "prefijo": "pma",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "pma_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "ambitopermiso",
+          "columna": "amb_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "areaacademica",
+          "columna": "are_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "PermisoSede",
+      "tabla": "permiso_sede",
+      "prefijo": "pms",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "pms_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "ambitopermiso",
+          "columna": "amb_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "sedeacademica",
+          "columna": "sed_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "PlantillasSesion",
+      "tabla": "plantilla_sesion",
+      "prefijo": "pls",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "pls_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "nombre",
+          "columna": "pls_nombre",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "descripcion",
+          "columna": "pls_descripcion",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "activa",
+          "columna": "pls_activa",
+          "tipo": "BooleanField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "fecha_creacion",
+          "columna": "pls_fecha_creacion",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "ProgramacionSesion",
+      "tabla": "programacion_sesion",
+      "prefijo": "prs",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "prs_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "contempla_subsesiones",
+          "columna": "prs_contempla_subsesiones",
+          "tipo": "BooleanField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "sesion",
+          "columna": "ses_id",
+          "tipo": "OneToOneField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "creador",
+          "columna": "usu_id_creador",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "fecha_programada",
+          "columna": "prs_fecha_programada",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "anfitrion_previsto",
+          "columna": "usu_id_anfitrion_previsto",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "iniciada_por",
+          "columna": "usu_id_iniciada_por",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "firma_anfitrion",
+          "columna": "prs_firma_anfitrion",
+          "tipo": "BinaryField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "datos_anfitrion_json",
+          "columna": "prs_datos_anfitrion_json",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "fecha_firma",
+          "columna": "prs_fecha_firma",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": true
+        }
+      ]
+    },
+    {
+      "modelo": "RolAcceso",
+      "tabla": "rol_acceso",
+      "prefijo": "rol",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "rol_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "activo",
+          "columna": "rol_activo",
+          "tipo": "BooleanField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "nombre",
+          "columna": "rol_nombre",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "superusuario",
+          "columna": "rol_superusuario",
+          "tipo": "BooleanField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "consultar",
+          "columna": "rol_consultar",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "crear",
+          "columna": "rol_crear",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "observaciones",
+          "columna": "rol_observaciones",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "cerrar",
+          "columna": "rol_cerrar",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "exportar",
+          "columna": "rol_exportar",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "SedeAcademica",
+      "tabla": "sede_academica",
+      "prefijo": "sed",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "sed_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "activo",
+          "columna": "sed_activo",
+          "tipo": "BooleanField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "nombre",
+          "columna": "sed_nombre",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "Sesiones",
+      "tabla": "sesion",
+      "prefijo": "ses",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "ses_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "activo",
+          "columna": "ses_activo",
+          "tipo": "BooleanField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "plantilla",
+          "columna": "pls_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "anfitrion",
+          "columna": "usu_id_anfitrion",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "nombre",
+          "columna": "ses_nombre",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "fecha_inicio",
+          "columna": "ses_fecha_inicio",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "fecha_cierre",
+          "columna": "ses_fecha_cierre",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "estado",
+          "columna": "ses_estado",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "token_qr",
+          "columna": "ses_token_qr",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "fecha_creacion",
+          "columna": "ses_fecha_creacion",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "SubSesion",
+      "tabla": "subsesion",
+      "prefijo": "sub",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "sub_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "abierta_unica",
+          "columna": "sub_abierta_unica",
+          "tipo": "BigIntegerField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "activo",
+          "columna": "sub_activo",
+          "tipo": "BooleanField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "sesion",
+          "columna": "ses_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "nombre",
+          "columna": "sub_nombre",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "plantilla",
+          "columna": "pls_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "orden",
+          "columna": "sub_orden",
+          "tipo": "PositiveSmallIntegerField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "estado",
+          "columna": "sub_estado",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "creador",
+          "columna": "usu_id_creador",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "anfitrion_previsto",
+          "columna": "usu_id_anfitrion_previsto",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "anfitrion",
+          "columna": "usu_id_anfitrion",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "iniciada_por",
+          "columna": "usu_id_iniciada_por",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "cerrada_por",
+          "columna": "usu_id_cerrada_por",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "fecha_creacion",
+          "columna": "sub_fecha_creacion",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "fecha_inicio",
+          "columna": "sub_fecha_inicio",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "fecha_cierre",
+          "columna": "sub_fecha_cierre",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "firma_anfitrion",
+          "columna": "sub_firma_anfitrion",
+          "tipo": "BinaryField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "datos_anfitrion_json",
+          "columna": "sub_datos_anfitrion_json",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "Usuarios",
+      "tabla": "usuario",
+      "prefijo": "usu",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "usu_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "nombre",
+          "columna": "usu_nombre",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "nombres",
+          "columna": "usu_nombres",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "apellido_paterno",
+          "columna": "usu_apellido_paterno",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "apellido_materno",
+          "columna": "usu_apellido_materno",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "correo",
+          "columna": "usu_correo",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "telefono",
+          "columna": "usu_telefono",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "password_hash",
+          "columna": "usu_password_hash",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "rol",
+          "columna": "usu_rol",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "activo",
+          "columna": "usu_activo",
+          "tipo": "BooleanField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "fecha_creacion",
+          "columna": "usu_fecha_creacion",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": false
+        }
+      ]
+    },
+    {
+      "modelo": "ValorSesion",
+      "tabla": "valor_sesion",
+      "prefijo": "vse",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "vse_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "campo",
+          "columna": "cfs_id",
+          "tipo": "OneToOneField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "texto",
+          "columna": "vse_texto",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "fecha",
+          "columna": "vse_fecha",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "numero",
+          "columna": "vse_numero",
+          "tipo": "DecimalField",
+          "pk": false,
+          "nulo": true
+        }
+      ]
+    },
+    {
+      "modelo": "ValorSubSesion",
+      "tabla": "valor_subsesion",
+      "prefijo": "vsu",
+      "columnas": [
+        {
+          "atributo": "id",
+          "columna": "vsu_id",
+          "tipo": "BigAutoField",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "atributo": "subsesion",
+          "columna": "sub_id",
+          "tipo": "ForeignKey",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "clave",
+          "columna": "vsu_clave",
+          "tipo": "CharField",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "atributo": "texto",
+          "columna": "vsu_texto",
+          "tipo": "TextField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "fecha",
+          "columna": "vsu_fecha",
+          "tipo": "DateTimeField",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "atributo": "numero",
+          "columna": "vsu_numero",
+          "tipo": "DecimalField",
+          "pk": false,
+          "nulo": true
+        }
+      ]
+    }
+  ],
+  "relaciones": [
+    {
+      "nombre": "REL_001",
+      "tabla": "acceso_usuario",
+      "columna": "usu_id",
+      "tabla_padre": "usuario",
+      "columna_padre": "usu_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_002",
+      "tabla": "acceso_usuario",
+      "columna": "rol_id",
+      "tabla_padre": "rol_acceso",
+      "columna_padre": "rol_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_003",
+      "tabla": "acceso_usuario",
+      "columna": "sed_id",
+      "tabla_padre": "sede_academica",
+      "columna_padre": "sed_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_004",
+      "tabla": "acceso_usuario",
+      "columna": "are_id",
+      "tabla_padre": "area_academica",
+      "columna_padre": "are_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_005",
+      "tabla": "ambito_permiso",
+      "columna": "rol_id",
+      "tabla_padre": "rol_acceso",
+      "columna_padre": "rol_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_006",
+      "tabla": "asistencia",
+      "columna": "ses_id",
+      "tabla_padre": "sesion",
+      "columna_padre": "ses_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_007",
+      "tabla": "asistencia",
+      "columna": "ast_id",
+      "tabla_padre": "asistente",
+      "columna_padre": "ast_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_008",
+      "tabla": "campo_plantilla",
+      "columna": "pls_id",
+      "tabla_padre": "plantilla_sesion",
+      "columna_padre": "pls_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_039",
+      "tabla": "campo_sesion",
+      "columna": "ses_id",
+      "tabla_padre": "sesion",
+      "columna_padre": "ses_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_009",
+      "tabla": "contexto_sesion",
+      "columna": "ses_id",
+      "tabla_padre": "sesion",
+      "columna_padre": "ses_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_010",
+      "tabla": "contexto_sesion",
+      "columna": "sed_id",
+      "tabla_padre": "sede_academica",
+      "columna_padre": "sed_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_011",
+      "tabla": "contexto_sesion",
+      "columna": "are_id",
+      "tabla_padre": "area_academica",
+      "columna_padre": "are_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_012",
+      "tabla": "evento_auditoria",
+      "columna": "usu_id",
+      "tabla_padre": "usuario",
+      "columna_padre": "usu_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_013",
+      "tabla": "firma_adicional",
+      "columna": "asi_id",
+      "tabla_padre": "asistencia",
+      "columna_padre": "asi_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_014",
+      "tabla": "firma_asistencia",
+      "columna": "asi_id",
+      "tabla_padre": "asistencia",
+      "columna_padre": "asi_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_015",
+      "tabla": "firma_devolucion",
+      "columna": "asi_id",
+      "tabla_padre": "asistencia",
+      "columna_padre": "asi_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_016",
+      "tabla": "firma_subsesion",
+      "columna": "sub_id",
+      "tabla_padre": "subsesion",
+      "columna_padre": "sub_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_017",
+      "tabla": "firma_subsesion",
+      "columna": "asi_id",
+      "tabla_padre": "asistencia",
+      "columna_padre": "asi_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_018",
+      "tabla": "perfil_area",
+      "columna": "acu_id",
+      "tabla_padre": "acceso_usuario",
+      "columna_padre": "acu_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_019",
+      "tabla": "perfil_area",
+      "columna": "are_id",
+      "tabla_padre": "area_academica",
+      "columna_padre": "are_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_020",
+      "tabla": "perfil_sede",
+      "columna": "acu_id",
+      "tabla_padre": "acceso_usuario",
+      "columna_padre": "acu_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_021",
+      "tabla": "perfil_sede",
+      "columna": "sed_id",
+      "tabla_padre": "sede_academica",
+      "columna_padre": "sed_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_022",
+      "tabla": "permiso_area",
+      "columna": "amb_id",
+      "tabla_padre": "ambito_permiso",
+      "columna_padre": "amb_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_023",
+      "tabla": "permiso_area",
+      "columna": "are_id",
+      "tabla_padre": "area_academica",
+      "columna_padre": "are_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_024",
+      "tabla": "permiso_sede",
+      "columna": "amb_id",
+      "tabla_padre": "ambito_permiso",
+      "columna_padre": "amb_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_025",
+      "tabla": "permiso_sede",
+      "columna": "sed_id",
+      "tabla_padre": "sede_academica",
+      "columna_padre": "sed_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_026",
+      "tabla": "programacion_sesion",
+      "columna": "ses_id",
+      "tabla_padre": "sesion",
+      "columna_padre": "ses_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_027",
+      "tabla": "programacion_sesion",
+      "columna": "usu_id_creador",
+      "tabla_padre": "usuario",
+      "columna_padre": "usu_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_028",
+      "tabla": "programacion_sesion",
+      "columna": "usu_id_anfitrion_previsto",
+      "tabla_padre": "usuario",
+      "columna_padre": "usu_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_029",
+      "tabla": "programacion_sesion",
+      "columna": "usu_id_iniciada_por",
+      "tabla_padre": "usuario",
+      "columna_padre": "usu_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_030",
+      "tabla": "sesion",
+      "columna": "pls_id",
+      "tabla_padre": "plantilla_sesion",
+      "columna_padre": "pls_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_031",
+      "tabla": "sesion",
+      "columna": "usu_id_anfitrion",
+      "tabla_padre": "usuario",
+      "columna_padre": "usu_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_032",
+      "tabla": "subsesion",
+      "columna": "ses_id",
+      "tabla_padre": "sesion",
+      "columna_padre": "ses_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_033",
+      "tabla": "subsesion",
+      "columna": "pls_id",
+      "tabla_padre": "plantilla_sesion",
+      "columna_padre": "pls_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_034",
+      "tabla": "subsesion",
+      "columna": "usu_id_creador",
+      "tabla_padre": "usuario",
+      "columna_padre": "usu_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_035",
+      "tabla": "subsesion",
+      "columna": "usu_id_anfitrion_previsto",
+      "tabla_padre": "usuario",
+      "columna_padre": "usu_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_036",
+      "tabla": "subsesion",
+      "columna": "usu_id_anfitrion",
+      "tabla_padre": "usuario",
+      "columna_padre": "usu_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_037",
+      "tabla": "subsesion",
+      "columna": "usu_id_iniciada_por",
+      "tabla_padre": "usuario",
+      "columna_padre": "usu_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_038",
+      "tabla": "subsesion",
+      "columna": "usu_id_cerrada_por",
+      "tabla_padre": "usuario",
+      "columna_padre": "usu_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_040",
+      "tabla": "valor_sesion",
+      "columna": "cfs_id",
+      "tabla_padre": "campo_sesion",
+      "columna_padre": "cfs_id",
+      "borrado": "RESTRICT"
+    },
+    {
+      "nombre": "REL_041",
+      "tabla": "valor_subsesion",
+      "columna": "sub_id",
+      "tabla_padre": "subsesion",
+      "columna_padre": "sub_id",
+      "borrado": "RESTRICT"
+    }
+  ],
+  "unicas": [
+    {
+      "tabla": "acceso_usuario",
+      "nombre": "UK_ACU_USUARIO",
+      "columnas": [
+        "usu_id"
+      ]
+    },
+    {
+      "tabla": "acceso_usuario",
+      "nombre": "UK_ACU_SUPERUSUARIO_BASE",
+      "columnas": [
+        "acu_base_unica"
+      ]
+    },
+    {
+      "tabla": "ambito_permiso",
+      "nombre": "UK_AMB_AMBITO_UNICO_POR_ACCION",
+      "columnas": [
+        "rol_id",
+        "amb_accion"
+      ]
+    },
+    {
+      "tabla": "area_academica",
+      "nombre": "UK_ARE_NOMBRE",
+      "columnas": [
+        "are_nombre"
+      ]
+    },
+    {
+      "tabla": "asistencia",
+      "nombre": "UK_ASI_REGISTRO_TOKEN",
+      "columnas": [
+        "asi_registro_token"
+      ]
+    },
+    {
+      "tabla": "asistencia",
+      "nombre": "UK_ASI_SESION_ASISTENTE",
+      "columnas": [
+        "ses_id",
+        "ast_id"
+      ]
+    },
+    {
+      "tabla": "asistente",
+      "nombre": "UK_AST_RUT",
+      "columnas": [
+        "ast_rut"
+      ]
+    },
+    {
+      "tabla": "campo_plantilla",
+      "nombre": "UK_CPL_PLANTILLA_NOMBRE",
+      "columnas": [
+        "pls_id",
+        "cpl_nombre"
+      ]
+    },
+    {
+      "tabla": "campo_sesion",
+      "nombre": "UK_CFS_SESION_CLAVE",
+      "columnas": [
+        "ses_id",
+        "cfs_clave"
+      ]
+    },
+    {
+      "tabla": "contexto_sesion",
+      "nombre": "UK_CSE_SESION",
+      "columnas": [
+        "ses_id"
+      ]
+    },
+    {
+      "tabla": "firma_adicional",
+      "nombre": "UK_FAD_ASISTENCIA_TIPO",
+      "columnas": [
+        "asi_id",
+        "fad_tipo"
+      ]
+    },
+    {
+      "tabla": "firma_asistencia",
+      "nombre": "UK_FIR_ASISTENCIA",
+      "columnas": [
+        "asi_id"
+      ]
+    },
+    {
+      "tabla": "firma_devolucion",
+      "nombre": "UK_FDE_ASISTENCIA",
+      "columnas": [
+        "asi_id"
+      ]
+    },
+    {
+      "tabla": "firma_subsesion",
+      "nombre": "UK_FSU_FIRMA_SUBSESION_UNICA",
+      "columnas": [
+        "sub_id",
+        "asi_id",
+        "fsu_tipo"
+      ]
+    },
+    {
+      "tabla": "perfil_area",
+      "nombre": "UK_PAR_ASOCIACION",
+      "columnas": [
+        "acu_id",
+        "are_id"
+      ]
+    },
+    {
+      "tabla": "perfil_sede",
+      "nombre": "UK_PSE_ASOCIACION",
+      "columnas": [
+        "acu_id",
+        "sed_id"
+      ]
+    },
+    {
+      "tabla": "permiso_area",
+      "nombre": "UK_PMA_ASOCIACION",
+      "columnas": [
+        "amb_id",
+        "are_id"
+      ]
+    },
+    {
+      "tabla": "permiso_sede",
+      "nombre": "UK_PMS_ASOCIACION",
+      "columnas": [
+        "amb_id",
+        "sed_id"
+      ]
+    },
+    {
+      "tabla": "plantilla_sesion",
+      "nombre": "UK_PLS_NOMBRE",
+      "columnas": [
+        "pls_nombre"
+      ]
+    },
+    {
+      "tabla": "programacion_sesion",
+      "nombre": "UK_PRS_SESION",
+      "columnas": [
+        "ses_id"
+      ]
+    },
+    {
+      "tabla": "rol_acceso",
+      "nombre": "UK_ROL_NOMBRE",
+      "columnas": [
+        "rol_nombre"
+      ]
+    },
+    {
+      "tabla": "sede_academica",
+      "nombre": "UK_SED_NOMBRE",
+      "columnas": [
+        "sed_nombre"
+      ]
+    },
+    {
+      "tabla": "sesion",
+      "nombre": "UK_SES_TOKEN_QR",
+      "columnas": [
+        "ses_token_qr"
+      ]
+    },
+    {
+      "tabla": "subsesion",
+      "nombre": "UK_SUB_ORDEN_SUBSESION_UNICO",
+      "columnas": [
+        "ses_id",
+        "sub_orden"
+      ]
+    },
+    {
+      "tabla": "subsesion",
+      "nombre": "UK_SUB_SESION_ABIERTA",
+      "columnas": [
+        "sub_abierta_unica"
+      ]
+    },
+    {
+      "tabla": "usuario",
+      "nombre": "UK_USU_CORREO",
+      "columnas": [
+        "usu_correo"
+      ]
+    },
+    {
+      "tabla": "valor_sesion",
+      "nombre": "UK_VSE_CAMPO",
+      "columnas": [
+        "cfs_id"
+      ]
+    },
+    {
+      "tabla": "valor_subsesion",
+      "nombre": "UK_VSU_SUBSESION_CLAVE",
+      "columnas": [
+        "sub_id",
+        "vsu_clave"
+      ]
+    }
+  ]
+}

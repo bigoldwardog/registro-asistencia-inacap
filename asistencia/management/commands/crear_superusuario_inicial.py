@@ -8,7 +8,7 @@ from django.db import transaction, IntegrityError
 from asistencia.models import Usuarios, SedeAcademica, AreaAcademica
 
 class Command(BaseCommand):
-    help = 'Crea la primera cuenta de la aplicación sin exponer configuración inicial en internet.'
+    help = 'Crea la primera cuenta de la aplicación desde la consola como alternativa al formulario inicial.'
     def add_arguments(self, parser):
         parser.add_argument('--nombres', required=True)
         parser.add_argument('--apellido-paterno', required=True)

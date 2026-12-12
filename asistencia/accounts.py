@@ -30,56 +30,38 @@ def password_valida(password):
 
 @never_cache
 @require_http_methods(['GET', 'POST'])
-@sensitive_post_parameters('codigo', 'password', 'password2')
+@sensitive_post_parameters('password', 'password2')
 def configuracion_inicial(request):
-    from .instalacion import (CLAVE_SESION, estado_bloqueado, cerrada, codigo_vigente,
-                             autorizada, verificar_codigo, crear_cuenta_inicial)
-    from .models import ConfiguracionInicial
+    from .instalacion import estado_bloqueado, cerrada, crear_cuenta_inicial
     from django.db import OperationalError
     if cuenta_configurada():
         return redirect('login')
-    estado, _ = ConfiguracionInicial.objects.get_or_create(pk=1)
-    if not codigo_vigente(estado):
-        return render(request, 'cuenta.html', {'modo': 'local', 'titulo': 'Configurar sistema',
-            'error': 'La configuración inicial no está habilitada o su código ha vencido. Solicita un código de configuración inicial al responsable de la instalación.'}, status=503)
-    error = ''
-    status = 200
+    error, status = '', 200
     try:
-        if request.method == 'POST' and request.POST.get('accion') == 'verificar_codigo':
-            permiso, error, status = verificar_codigo(request.POST.get('codigo', ''))
-            if permiso:
-                request.session.cycle_key()
-                request.session[CLAVE_SESION] = permiso
-                rotate_token(request)
-                return redirect('configuracion_inicial')
-        elif request.method == 'POST':
-            if not autorizada(request.session, estado):
-                error, status = 'Valida el código de configuración inicial para continuar.', 403
-            else:
-                identidad = validar_identidad(request.POST)
-                nombre = nombre_completo(identidad)
-                correo = request.POST.get('correo', '').strip().lower()
-                password = request.POST.get('password', '')
-                validate_email(correo)
-                sedes_elegidas, areas_elegidas = elegir_perfiles(request.POST)
-                sede, area = sedes_elegidas[0], areas_elegidas[0]
-                password_valida(password)
-                if password != request.POST.get('password2'):
-                    raise ValidationError('Las contraseñas no coinciden.')
-                with transaction.atomic():
-                    estado = estado_bloqueado()
-                    if cerrada(estado):
-                        return redirect('login')
-                    if not autorizada(request.session, estado):
-                        raise ValidationError('Tu autorización venció. Valida nuevamente el código de configuración inicial.')
-                    usuario = crear_cuenta_inicial(estado, nombre, correo, password, sede, area, identidad=identidad, sedes=sedes_elegidas, areas=areas_elegidas)
-                    request.actor = usuario
-                    auditar(request, 'CREAR_ADMINISTRADOR_INICIAL', 'usuario', usuario.id)
-                request.session.flush()
-                request.session['usuario_id'] = usuario.id
-                request.session['credencial_firma'] = firma_credencial(usuario)
-                rotate_token(request)
-                return redirect('administrador')
+        if request.method == 'POST':
+            identidad = validar_identidad(request.POST)
+            nombre = nombre_completo(identidad)
+            correo = request.POST.get('correo', '').strip().lower()
+            password = request.POST.get('password', '')
+            validate_email(correo)
+            sedes_elegidas, areas_elegidas = elegir_perfiles(request.POST)
+            password_valida(password)
+            if password != request.POST.get('password2'):
+                raise ValidationError('Las contraseñas no coinciden.')
+            with transaction.atomic():
+                estado = estado_bloqueado()
+                if cerrada(estado):
+                    return redirect('login')
+                usuario = crear_cuenta_inicial(estado, nombre, correo, password,
+                    sedes_elegidas[0], areas_elegidas[0], identidad=identidad,
+                    sedes=sedes_elegidas, areas=areas_elegidas)
+                request.actor = usuario
+                auditar(request, 'CREAR_ADMINISTRADOR_INICIAL', 'usuario', usuario.id)
+            request.session.flush()
+            request.session['usuario_id'] = usuario.id
+            request.session['credencial_firma'] = firma_credencial(usuario)
+            rotate_token(request)
+            return redirect('administrador')
     except ValidationError as exc:
         error, status = ' '.join(exc.messages), 400
     except IntegrityError:
@@ -90,10 +72,11 @@ def configuracion_inicial(request):
         if 'locked' not in str(exc).lower():
             raise
         error, status = 'Hay otra configuración en curso. Espera unos segundos y vuelve a intentar.', 503
-    modo = 'inicial' if autorizada(request.session, estado) else 'activacion'
-    return render(request, 'cuenta.html', {'modo': modo, 'titulo': 'Crear cuenta de superusuario' if modo == 'inicial' else 'Configurar sistema',
-        'seleccion_sedes':seleccion_publicada(request.POST,'sedes','sede'), 'seleccion_areas':seleccion_publicada(request.POST,'areas','area'),
-        'error': error, 'sedes': SedeAcademica.objects.order_by('nombre'), 'areas': AreaAcademica.objects.order_by('nombre')}, status=status)
+    return render(request, 'cuenta.html', {'modo':'inicial', 'titulo':'Crear cuenta de superusuario',
+        'seleccion_sedes':seleccion_publicada(request.POST,'sedes','sede'),
+        'seleccion_areas':seleccion_publicada(request.POST,'areas','area'),
+        'error':error, 'sedes':SedeAcademica.objects.order_by('nombre'),
+        'areas':AreaAcademica.objects.order_by('nombre')}, status=status)
 
 
 def login(request):
@@ -208,8 +191,8 @@ def mi_cuenta(request):
 @acceso(pagina=True, permiso='superusuario')
 @never_cache
 def roles_permisos(request):
-    from .permissions import PERMISOS, ALCANCES, migrar_cuentas
-    migrar_cuentas()
+    from .permissions import PERMISOS, ALCANCES
+    # Los catálogos se preparan al instalar; abrir esta pantalla no migra ni reescribe permisos.
     error = mensaje = ''
     errores_rol = {}
     if request.method == 'POST':

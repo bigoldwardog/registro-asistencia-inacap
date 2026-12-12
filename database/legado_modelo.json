@@ -1,0 +1,1255 @@
+[
+  {
+    "model": "Asistencias",
+    "table": "asistencias",
+    "auto": false,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "sesion",
+        "attname": "sesion_id",
+        "column": "sesion_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "asistente",
+        "attname": "asistente_id",
+        "column": "asistente_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "nombre_registrado",
+        "attname": "nombre_registrado",
+        "column": "nombre_registrado",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "nombres_registrados",
+        "attname": "nombres_registrados",
+        "column": "nombres_registrados",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "apellido_paterno_registrado",
+        "attname": "apellido_paterno_registrado",
+        "column": "apellido_paterno_registrado",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "apellido_materno_registrado",
+        "attname": "apellido_materno_registrado",
+        "column": "apellido_materno_registrado",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "cargo_registrado",
+        "attname": "cargo_registrado",
+        "column": "cargo_registrado",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "campos_participante_json",
+        "attname": "campos_participante_json",
+        "column": "campos_participante_json",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "registro_token",
+        "attname": "registro_token",
+        "column": "registro_token",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "rut_registrado",
+        "attname": "rut_registrado",
+        "column": "rut_registrado",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "telefono_registrado",
+        "attname": "telefono_registrado",
+        "column": "telefono_registrado",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "correo_registrado",
+        "attname": "correo_registrado",
+        "column": "correo_registrado",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "estado",
+        "attname": "estado",
+        "column": "estado",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "fecha_registro",
+        "attname": "fecha_registro",
+        "column": "fecha_registro",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "fecha_firma",
+        "attname": "fecha_firma",
+        "column": "fecha_firma",
+        "type": "TextField",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "Asistentes",
+    "table": "asistentes",
+    "auto": false,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "rut",
+        "attname": "rut",
+        "column": "rut",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "nombre",
+        "attname": "nombre",
+        "column": "nombre",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "nombres",
+        "attname": "nombres",
+        "column": "nombres",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "apellido_paterno",
+        "attname": "apellido_paterno",
+        "column": "apellido_paterno",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "apellido_materno",
+        "attname": "apellido_materno",
+        "column": "apellido_materno",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "telefono",
+        "attname": "telefono",
+        "column": "telefono",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "correo",
+        "attname": "correo",
+        "column": "correo",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "fecha_creacion",
+        "attname": "fecha_creacion",
+        "column": "fecha_creacion",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "fecha_actualizacion",
+        "attname": "fecha_actualizacion",
+        "column": "fecha_actualizacion",
+        "type": "TextField",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "Auditoria",
+    "table": "auditoria",
+    "auto": false,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "usuario",
+        "attname": "usuario_id",
+        "column": "usuario_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "accion",
+        "attname": "accion",
+        "column": "accion",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "entidad",
+        "attname": "entidad",
+        "column": "entidad",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "entidad_id",
+        "attname": "entidad_id",
+        "column": "entidad_id",
+        "type": "IntegerField",
+        "pk": false
+      },
+      {
+        "name": "datos_anteriores_json",
+        "attname": "datos_anteriores_json",
+        "column": "datos_anteriores_json",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "datos_nuevos_json",
+        "attname": "datos_nuevos_json",
+        "column": "datos_nuevos_json",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "fecha",
+        "attname": "fecha",
+        "column": "fecha",
+        "type": "TextField",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "CamposPlantilla",
+    "table": "campos_plantilla",
+    "auto": false,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "plantilla",
+        "attname": "plantilla_id",
+        "column": "plantilla_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "nombre",
+        "attname": "nombre",
+        "column": "nombre",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "etiqueta",
+        "attname": "etiqueta",
+        "column": "etiqueta",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "tipo",
+        "attname": "tipo",
+        "column": "tipo",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "obligatorio",
+        "attname": "obligatorio",
+        "column": "obligatorio",
+        "type": "IntegerField",
+        "pk": false
+      },
+      {
+        "name": "orden",
+        "attname": "orden",
+        "column": "orden",
+        "type": "IntegerField",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "Firmas",
+    "table": "firmas",
+    "auto": false,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "asistencia",
+        "attname": "asistencia_id",
+        "column": "asistencia_id",
+        "type": "OneToOneField",
+        "pk": false
+      },
+      {
+        "name": "imagen",
+        "attname": "imagen",
+        "column": "imagen",
+        "type": "BinaryField",
+        "pk": false
+      },
+      {
+        "name": "formato",
+        "attname": "formato",
+        "column": "formato",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "fecha_creacion",
+        "attname": "fecha_creacion",
+        "column": "fecha_creacion",
+        "type": "TextField",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "PlantillasSesion",
+    "table": "plantillas_sesion",
+    "auto": false,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "nombre",
+        "attname": "nombre",
+        "column": "nombre",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "descripcion",
+        "attname": "descripcion",
+        "column": "descripcion",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "activa",
+        "attname": "activa",
+        "column": "activa",
+        "type": "IntegerField",
+        "pk": false
+      },
+      {
+        "name": "fecha_creacion",
+        "attname": "fecha_creacion",
+        "column": "fecha_creacion",
+        "type": "TextField",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "Sesiones",
+    "table": "sesiones",
+    "auto": false,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "plantilla",
+        "attname": "plantilla_id",
+        "column": "plantilla_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "anfitrion",
+        "attname": "anfitrion_id",
+        "column": "anfitrion_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "nombre",
+        "attname": "nombre",
+        "column": "nombre",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "fecha_inicio",
+        "attname": "fecha_inicio",
+        "column": "fecha_inicio",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "fecha_cierre",
+        "attname": "fecha_cierre",
+        "column": "fecha_cierre",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "estado",
+        "attname": "estado",
+        "column": "estado",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "token_qr",
+        "attname": "token_qr",
+        "column": "token_qr",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "campos_definicion_json",
+        "attname": "campos_definicion_json",
+        "column": "campos_definicion_json",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "campos_valores_json",
+        "attname": "campos_valores_json",
+        "column": "campos_valores_json",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "fecha_creacion",
+        "attname": "fecha_creacion",
+        "column": "fecha_creacion",
+        "type": "TextField",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "Usuarios",
+    "table": "usuarios",
+    "auto": false,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "nombre",
+        "attname": "nombre",
+        "column": "nombre",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "nombres",
+        "attname": "nombres",
+        "column": "nombres",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "apellido_paterno",
+        "attname": "apellido_paterno",
+        "column": "apellido_paterno",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "apellido_materno",
+        "attname": "apellido_materno",
+        "column": "apellido_materno",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "correo",
+        "attname": "correo",
+        "column": "correo",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "telefono",
+        "attname": "telefono",
+        "column": "telefono",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "password_hash",
+        "attname": "password_hash",
+        "column": "password_hash",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "rol",
+        "attname": "rol",
+        "column": "rol",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "activo",
+        "attname": "activo",
+        "column": "activo",
+        "type": "IntegerField",
+        "pk": false
+      },
+      {
+        "name": "fecha_creacion",
+        "attname": "fecha_creacion",
+        "column": "fecha_creacion",
+        "type": "TextField",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "FirmasDevolucion",
+    "table": "firmas_devolucion",
+    "auto": false,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "asistencia",
+        "attname": "asistencia_id",
+        "column": "asistencia_id",
+        "type": "OneToOneField",
+        "pk": false
+      },
+      {
+        "name": "imagen",
+        "attname": "imagen",
+        "column": "imagen",
+        "type": "BinaryField",
+        "pk": false
+      },
+      {
+        "name": "formato",
+        "attname": "formato",
+        "column": "formato",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "fecha_creacion",
+        "attname": "fecha_creacion",
+        "column": "fecha_creacion",
+        "type": "TextField",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "FirmasAdicionales",
+    "table": "firmas_adicionales",
+    "auto": false,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "asistencia",
+        "attname": "asistencia_id",
+        "column": "asistencia_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "tipo",
+        "attname": "tipo",
+        "column": "tipo",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "imagen",
+        "attname": "imagen",
+        "column": "imagen",
+        "type": "BinaryField",
+        "pk": false
+      },
+      {
+        "name": "formato",
+        "attname": "formato",
+        "column": "formato",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "fecha_creacion",
+        "attname": "fecha_creacion",
+        "column": "fecha_creacion",
+        "type": "TextField",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "RolAcceso",
+    "table": "roles_acceso",
+    "auto": false,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "nombre",
+        "attname": "nombre",
+        "column": "nombre",
+        "type": "CharField",
+        "pk": false
+      },
+      {
+        "name": "superusuario",
+        "attname": "superusuario",
+        "column": "superusuario",
+        "type": "BooleanField",
+        "pk": false
+      },
+      {
+        "name": "consultar",
+        "attname": "consultar",
+        "column": "consultar",
+        "type": "CharField",
+        "pk": false
+      },
+      {
+        "name": "crear",
+        "attname": "crear",
+        "column": "crear",
+        "type": "CharField",
+        "pk": false
+      },
+      {
+        "name": "observaciones",
+        "attname": "observaciones",
+        "column": "observaciones",
+        "type": "CharField",
+        "pk": false
+      },
+      {
+        "name": "cerrar",
+        "attname": "cerrar",
+        "column": "cerrar",
+        "type": "CharField",
+        "pk": false
+      },
+      {
+        "name": "exportar",
+        "attname": "exportar",
+        "column": "exportar",
+        "type": "CharField",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "AccesoUsuario_sedes",
+    "table": "accesos_usuarios_sedes",
+    "auto": true,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "accesousuario",
+        "attname": "accesousuario_id",
+        "column": "accesousuario_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "sedeacademica",
+        "attname": "sedeacademica_id",
+        "column": "sedeacademica_id",
+        "type": "ForeignKey",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "AccesoUsuario_areas",
+    "table": "accesos_usuarios_areas",
+    "auto": true,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "accesousuario",
+        "attname": "accesousuario_id",
+        "column": "accesousuario_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "areaacademica",
+        "attname": "areaacademica_id",
+        "column": "areaacademica_id",
+        "type": "ForeignKey",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "AccesoUsuario",
+    "table": "accesos_usuarios",
+    "auto": false,
+    "fields": [
+      {
+        "name": "usuario",
+        "attname": "usuario_id",
+        "column": "usuario_id",
+        "type": "OneToOneField",
+        "pk": true
+      },
+      {
+        "name": "rol",
+        "attname": "rol_id",
+        "column": "rol_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "superusuario",
+        "attname": "superusuario",
+        "column": "superusuario",
+        "type": "BooleanField",
+        "pk": false
+      },
+      {
+        "name": "sede",
+        "attname": "sede_id",
+        "column": "sede_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "area",
+        "attname": "area_id",
+        "column": "area_id",
+        "type": "ForeignKey",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "SedeAcademica",
+    "table": "asistencia_sedeacademica",
+    "auto": false,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "nombre",
+        "attname": "nombre",
+        "column": "nombre",
+        "type": "CharField",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "AreaAcademica",
+    "table": "asistencia_areaacademica",
+    "auto": false,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "nombre",
+        "attname": "nombre",
+        "column": "nombre",
+        "type": "CharField",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "AmbitoPermiso_sedes",
+    "table": "asistencia_ambitopermiso_sedes",
+    "auto": true,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "ambitopermiso",
+        "attname": "ambitopermiso_id",
+        "column": "ambitopermiso_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "sedeacademica",
+        "attname": "sedeacademica_id",
+        "column": "sedeacademica_id",
+        "type": "ForeignKey",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "AmbitoPermiso_areas",
+    "table": "asistencia_ambitopermiso_areas",
+    "auto": true,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "ambitopermiso",
+        "attname": "ambitopermiso_id",
+        "column": "ambitopermiso_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "areaacademica",
+        "attname": "areaacademica_id",
+        "column": "areaacademica_id",
+        "type": "ForeignKey",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "AmbitoPermiso",
+    "table": "asistencia_ambitopermiso",
+    "auto": false,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "rol",
+        "attname": "rol_id",
+        "column": "rol_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "accion",
+        "attname": "accion",
+        "column": "accion",
+        "type": "CharField",
+        "pk": false
+      },
+      {
+        "name": "modo_sedes",
+        "attname": "modo_sedes",
+        "column": "modo_sedes",
+        "type": "CharField",
+        "pk": false
+      },
+      {
+        "name": "modo_areas",
+        "attname": "modo_areas",
+        "column": "modo_areas",
+        "type": "CharField",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "ContextoSesion",
+    "table": "asistencia_contextosesion",
+    "auto": false,
+    "fields": [
+      {
+        "name": "sesion",
+        "attname": "sesion_id",
+        "column": "sesion_id",
+        "type": "OneToOneField",
+        "pk": true
+      },
+      {
+        "name": "sede",
+        "attname": "sede_id",
+        "column": "sede_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "area",
+        "attname": "area_id",
+        "column": "area_id",
+        "type": "ForeignKey",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "ProgramacionSesion",
+    "table": "asistencia_programacionsesion",
+    "auto": false,
+    "fields": [
+      {
+        "name": "contempla_subsesiones",
+        "attname": "contempla_subsesiones",
+        "column": "contempla_subsesiones",
+        "type": "BooleanField",
+        "pk": false
+      },
+      {
+        "name": "sesion",
+        "attname": "sesion_id",
+        "column": "sesion_id",
+        "type": "OneToOneField",
+        "pk": true
+      },
+      {
+        "name": "creador",
+        "attname": "creador_id",
+        "column": "creador_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "fecha_programada",
+        "attname": "fecha_programada",
+        "column": "fecha_programada",
+        "type": "DateTimeField",
+        "pk": false
+      },
+      {
+        "name": "anfitrion_previsto",
+        "attname": "anfitrion_previsto_id",
+        "column": "anfitrion_previsto_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "iniciada_por",
+        "attname": "iniciada_por_id",
+        "column": "iniciada_por_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "firma_anfitrion",
+        "attname": "firma_anfitrion",
+        "column": "firma_anfitrion",
+        "type": "BinaryField",
+        "pk": false
+      },
+      {
+        "name": "datos_anfitrion_json",
+        "attname": "datos_anfitrion_json",
+        "column": "datos_anfitrion_json",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "fecha_firma",
+        "attname": "fecha_firma",
+        "column": "fecha_firma",
+        "type": "DateTimeField",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "ConfiguracionInicial",
+    "table": "asistencia_configuracioninicial",
+    "auto": false,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "PositiveSmallIntegerField",
+        "pk": true
+      },
+      {
+        "name": "completada_en",
+        "attname": "completada_en",
+        "column": "completada_en",
+        "type": "DateTimeField",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "FirmaSubSesion",
+    "table": "asistencia_firmasubsesion",
+    "auto": false,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "subsesion",
+        "attname": "subsesion_id",
+        "column": "subsesion_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "asistencia",
+        "attname": "asistencia_id",
+        "column": "asistencia_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "tipo",
+        "attname": "tipo",
+        "column": "tipo",
+        "type": "CharField",
+        "pk": false
+      },
+      {
+        "name": "imagen",
+        "attname": "imagen",
+        "column": "imagen",
+        "type": "BinaryField",
+        "pk": false
+      },
+      {
+        "name": "fecha_creacion",
+        "attname": "fecha_creacion",
+        "column": "fecha_creacion",
+        "type": "DateTimeField",
+        "pk": false
+      }
+    ]
+  },
+  {
+    "model": "SubSesion",
+    "table": "asistencia_subsesion",
+    "auto": false,
+    "fields": [
+      {
+        "name": "id",
+        "attname": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "pk": true
+      },
+      {
+        "name": "sesion",
+        "attname": "sesion_id",
+        "column": "sesion_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "nombre",
+        "attname": "nombre",
+        "column": "nombre",
+        "type": "CharField",
+        "pk": false
+      },
+      {
+        "name": "plantilla",
+        "attname": "plantilla_id",
+        "column": "plantilla_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "campos_json",
+        "attname": "campos_json",
+        "column": "campos_json",
+        "type": "TextField",
+        "pk": false
+      },
+      {
+        "name": "orden",
+        "attname": "orden",
+        "column": "orden",
+        "type": "PositiveSmallIntegerField",
+        "pk": false
+      },
+      {
+        "name": "estado",
+        "attname": "estado",
+        "column": "estado",
+        "type": "CharField",
+        "pk": false
+      },
+      {
+        "name": "creador",
+        "attname": "creador_id",
+        "column": "creador_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "anfitrion_previsto",
+        "attname": "anfitrion_previsto_id",
+        "column": "anfitrion_previsto_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "anfitrion",
+        "attname": "anfitrion_id",
+        "column": "anfitrion_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "iniciada_por",
+        "attname": "iniciada_por_id",
+        "column": "iniciada_por_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "cerrada_por",
+        "attname": "cerrada_por_id",
+        "column": "cerrada_por_id",
+        "type": "ForeignKey",
+        "pk": false
+      },
+      {
+        "name": "fecha_creacion",
+        "attname": "fecha_creacion",
+        "column": "fecha_creacion",
+        "type": "DateTimeField",
+        "pk": false
+      },
+      {
+        "name": "fecha_inicio",
+        "attname": "fecha_inicio",
+        "column": "fecha_inicio",
+        "type": "DateTimeField",
+        "pk": false
+      },
+      {
+        "name": "fecha_cierre",
+        "attname": "fecha_cierre",
+        "column": "fecha_cierre",
+        "type": "DateTimeField",
+        "pk": false
+      },
+      {
+        "name": "firma_anfitrion",
+        "attname": "firma_anfitrion",
+        "column": "firma_anfitrion",
+        "type": "BinaryField",
+        "pk": false
+      },
+      {
+        "name": "datos_anfitrion_json",
+        "attname": "datos_anfitrion_json",
+        "column": "datos_anfitrion_json",
+        "type": "TextField",
+        "pk": false
+      }
+    ]
+  }
+]

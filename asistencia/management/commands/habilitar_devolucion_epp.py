@@ -1,7 +1,6 @@
-from django.core.management.base import BaseCommand
-from django.core.management import call_command
+from django.core.management.base import BaseCommand, CommandError
 
 class Command(BaseCommand):
-    help = 'Compatibilidad: prepara el esquema completo sin depender del motor de base de datos.'
-    def handle(self, *args, **options):
-        call_command('preparar_sistema')
+    help='Comando antiguo; el esquema normalizado se actualiza con preparar_sistema.'
+    def handle(self,*args,**options):
+        raise CommandError('Este reparador SQL del legado se retiró. Usa preparar_sistema o importar_legado para una migración controlada.')

@@ -1,5 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "django",
-  "buildCommand": "python manage.py check --deploy --fail-level ERROR"
+  "buildCommand": "python manage.py check --deploy --fail-level ERROR",
+  "git": {
+    "deploymentEnabled": false
+  }
 }

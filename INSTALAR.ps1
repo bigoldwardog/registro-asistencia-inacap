@@ -14,4 +14,4 @@ if ($LASTEXITCODE -ne 0) { throw 'No se pudieron instalar las dependencias.' }
 & $pythonPath manage.py preparar_sistema
 if ($LASTEXITCODE -ne 0) { throw 'No se pudo preparar el esquema.' }
 Write-Host 'Instalacion completa. Ejecuta .\INICIAR_LOCAL.ps1.'
-Write-Host 'Primer uso: genera un codigo privado con generar_codigo_instalacion y crea tu cuenta desde /configuracion-inicial/ en cualquier dispositivo con acceso.'
+Write-Host 'Primer uso: abre la URL del sistema y crea directamente la primera cuenta de superusuario desde cualquier dispositivo con acceso. No se necesita codigo de instalacion.'

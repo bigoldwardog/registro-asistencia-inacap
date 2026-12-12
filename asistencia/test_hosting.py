@@ -43,6 +43,9 @@ class PreparacionHostingTests(SimpleTestCase):
             for _ in range(2):
                 r=self.ejecutar(['preparar_sistema'],env)
                 self.assertEqual(r.returncode,0,r.stderr)
+            verificacion="from django.test import Client; from asistencia.models import ConfiguracionInicial; c=Client(SERVER_NAME='localhost'); r=c.get('/'); assert r.status_code==302 and r.url=='/configuracion-inicial/'; r=c.get(r.url); assert r.status_code==200 and b'name=\"nombres\"' in r.content and b'name=\"apellido_paterno\"' in r.content and b'name=\"apellido_materno\"' in r.content; assert b'name=\"codigo\"' not in r.content; assert {f.name for f in ConfiguracionInicial._meta.fields}=={'id','completada_en','normalizada_en'}"
+            r=self.ejecutar(['shell','-c',verificacion],env)
+            self.assertEqual(r.returncode,0,r.stderr)
             env['INITIAL_ADMIN_PASSWORD']='Clave-ficticia-inicial-2026!'
             args=['crear_superusuario_inicial','--nombres','Cuenta','--apellido-paterno','Prueba','--correo','prueba@example.invalid','--sede-id','1','--sede-id','2','--area-id','1','--area-id','2']
             r=self.ejecutar(args,env)
@@ -54,3 +57,21 @@ class PreparacionHostingTests(SimpleTestCase):
             r=self.ejecutar(['collectstatic','--noinput'],env)
             self.assertEqual(r.returncode,0,r.stderr)
             self.assertTrue((Path(settings.BASE_DIR)/'staticfiles/img/inacap-60.png').exists())
+
+    def test_preparacion_legado_sin_usuarios_es_repetible_y_no_cierra_alta(self):
+        import sqlite3
+        from contextlib import closing
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta=Path(carpeta)/'legado.db'
+            with closing(sqlite3.connect(ruta)) as c:
+                c.execute('CREATE TABLE plantillas_sesion (id INTEGER PRIMARY KEY,nombre TEXT,descripcion TEXT,activa INTEGER,fecha_creacion TEXT)')
+                c.execute("INSERT INTO plantillas_sesion VALUES (52,'Registro de asistencia','Original',1,'2026-11-01T12:00:00+00:00')")
+                c.commit()
+            env=self.entorno();env['DJANGO_DATABASE_PATH']=str(ruta)
+            for _ in range(2):
+                r=self.ejecutar(['preparar_sistema'],env)
+                self.assertEqual(r.returncode,0,r.stderr)
+            verificar="from asistencia.models import PlantillasSesion,ConfiguracionInicial,Usuarios; from django.test import Client; assert PlantillasSesion.objects.get(nombre='Registro de asistencia').pk==52; assert ConfiguracionInicial.objects.get(pk=1).normalizada_en; assert not Usuarios.objects.exists(); assert Client(SERVER_NAME='localhost').get('/').url=='/configuracion-inicial/'"
+            r=self.ejecutar(['shell','-c',verificar],env)
+            self.assertEqual(r.returncode,0,r.stderr)
+            self.assertTrue(list(Path(carpeta).glob('legado-antes-normalizacion-*.db')))

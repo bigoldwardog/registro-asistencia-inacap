@@ -1,3 +1,4 @@
+from django.core.serializers.json import DjangoJSONEncoder
 from .identidad import identidad_de
 import json
 import uuid
@@ -12,6 +13,7 @@ from django.conf import settings
 from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
+from django.views.decorators.cache import never_cache
 
 from .access import acceso
 from .catalogo_plantillas import campos_por_etapa
@@ -28,6 +30,8 @@ def errores(view):
             return view(*args, **kwargs)
         except ErrorFormulario as error:
             return JsonResponse({'error': error.mensaje}, status=error.status)
+        except ValidationError as error:
+            return JsonResponse({'error':' '.join(error.messages)},status=400)
         except OperationalError as error:
             if 'locked' not in str(error).lower():
                 raise
@@ -65,8 +69,8 @@ def obtener_sesion(request=None, sesion_id=None, token=None, lock=False, accion=
 def auditar(request, accion, entidad, entidad_id, antes=None, despues=None):
     Auditoria.objects.create(usuario=getattr(request, 'actor', None), accion=accion,
         entidad=entidad, entidad_id=entidad_id,
-        datos_anteriores_json=json.dumps(antes or {}, ensure_ascii=False),
-        datos_nuevos_json=json.dumps(despues or {}, ensure_ascii=False))
+        datos_anteriores_json=json.dumps(antes or {}, ensure_ascii=False, cls=DjangoJSONEncoder),
+        datos_nuevos_json=json.dumps(despues or {}, ensure_ascii=False, cls=DjangoJSONEncoder))
 
 
 def definicion_sesion(sesion):
@@ -294,8 +298,13 @@ def registrar_asistencia(request, token):
     return JsonResponse({'asistencia_id': a.id, 'estado': a.estado, 'registro_token': envio}, status=201)
 
 
+@never_cache
 @require_GET
 def pagina_inicio(request):
+    from .access import cuenta_configurada
+    if not request.GET.get('token') and not cuenta_configurada():
+        from django.shortcuts import redirect
+        return redirect('configuracion_inicial')
     sesion = Sesiones.objects.select_related('plantilla').filter(token_qr=request.GET.get('token', '')).first()
     return render(request, 'index.html', {'campos_asistente': campos_asistente(sesion)})
 
@@ -412,7 +421,9 @@ def validar_campos(campos, valores, apertura=False):
                 if c['tipo'] == 'fecha': date.fromisoformat(valor)
                 elif c['tipo'] == 'hora': time.fromisoformat(valor)
                 elif c['tipo'] == 'email': validate_email(valor)
-                elif c['tipo'] == 'numero': float(valor)
+                elif c['tipo'] == 'numero':
+                    from .formulario_relacional import tipar
+                    tipar(valor,'numero')
             except (ValueError, ValidationError):
                 raise ErrorFormulario(f"Formato inválido en {c['etiqueta']}.")
         resultado[c['nombre']] = valor
@@ -462,7 +473,7 @@ def crear_sesion(request):
     with transaction.atomic():
         s = Sesiones.objects.create(plantilla=plantilla, anfitrion=None, nombre=nombre.strip(), estado='PROGRAMADA',
             fecha_inicio=None, token_qr=uuid.uuid4().hex,
-            campos_definicion_json=json.dumps(campos, ensure_ascii=False), campos_valores_json=json.dumps(valores, ensure_ascii=False))
+            campos_definicion_json=json.dumps(campos, ensure_ascii=False), campos_valores_json=json.dumps(valores, ensure_ascii=False, cls=DjangoJSONEncoder))
         ContextoSesion.objects.create(sesion=s, **elegidos)
         ProgramacionSesion.objects.create(sesion=s, creador=request.actor, fecha_programada=programada, anfitrion_previsto=previsto, contempla_subsesiones=bool(subsesiones))
         for orden, valores_sub in enumerate(subsesiones, 1):

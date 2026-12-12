@@ -29,14 +29,6 @@ def firma_png(vacia=False):
 @override_settings(PASSWORD_HASHERS=['django.contrib.auth.hashers.MD5PasswordHasher'])
 class SistemaTests(TransactionTestCase):
     def setUp(self):
-        from pathlib import Path
-        from django.conf import settings
-        connection.ensure_connection()
-        if connection.vendor == 'sqlite':
-            connection.connection.executescript((Path(settings.BASE_DIR) / 'database/schema.sql').read_text(encoding='utf-8-sig'))
-        for table in ['firmas_adicionales', 'firmas_devolucion', 'firmas', 'auditoria', 'asistencias', 'sesiones', 'asistentes', 'campos_plantilla', 'plantillas_sesion', 'usuarios']:
-            with connection.cursor() as cursor:
-                cursor.execute('DELETE FROM ' + connection.ops.quote_name(table))
         cargar_catalogo()
         self.admin = Usuarios.objects.create(nombre='Administradora', correo='admin@example.com', rol='ADMINISTRADOR', activo=1, password_hash=make_password('Prueba-valida-2026!'))
         self.host = Usuarios.objects.create(nombre='Anfitrión', correo='host@example.com', rol='ANFITRION', activo=1, password_hash=make_password('Prueba-valida-2026!'))
@@ -309,9 +301,15 @@ class SistemaTests(TransactionTestCase):
         s = self.crear(); r = self.h.get(f'/api/sesiones/{s.id}/qr.png')
         self.assertEqual(r.status_code, 200); self.assertEqual(Image.open(io.BytesIO(r.content)).format, 'PNG')
         self.assertNotContains(self.h.get('/anfitrion/'), 'cdnjs.cloudflare')
+        from django.core.exceptions import ValidationError
+        original=s.campos_valores_json
         for definition, values in [('', ''), ('null', '[]'), ('[null,3,{}]', 'malformado')]:
-            Sesiones.objects.filter(id=s.id).update(campos_definicion_json=definition, campos_valores_json=values)
-            self.assertEqual(self.h.get('/api/sesiones/').status_code, 200)
+            with self.assertRaises(ValidationError):
+                s.campos_valores_json=values
+                s.save()
+            s.refresh_from_db()
+            self.assertEqual(s.campos_valores_json,original)
+            self.assertEqual(self.h.get('/api/sesiones/').status_code,200)
         if connection.vendor == 'sqlite':
             self.assertEqual(connection.connection.execute('PRAGMA foreign_key_check').fetchall(), [])
 
@@ -332,11 +330,13 @@ class SistemaTests(TransactionTestCase):
 
     def test_notas_antiguas_ilegibles_no_se_sobrescriben(self):
         s = self.crear()
-        Sesiones.objects.filter(id=s.id).update(campos_valores_json='contenido antiguo ilegible')
-        result = self.h.post(f'/api/sesiones/{s.id}/desarrollo/', {'campos': {'desarrollo_de_la_entrevista': 'Nuevo texto'}, 'base': {}}, content_type='application/json')
-        self.assertEqual(result.status_code, 409)
+        from django.core.exceptions import ValidationError
+        original=s.campos_valores_json
+        with self.assertRaises(ValidationError):
+            s.campos_valores_json='contenido antiguo ilegible'
+            s.save()
         s.refresh_from_db()
-        self.assertEqual(s.campos_valores_json, 'contenido antiguo ilegible')
+        self.assertEqual(s.campos_valores_json,original)
 
 
     def test_roles_configurables_y_cuentas_solo_superusuario(self):
@@ -864,24 +864,6 @@ class SistemaTests(TransactionTestCase):
         asistencia=Asistencias.objects.get(pk=r.json()['asistencia_id'])
         self.assertEqual(asistencia.nombre_registrado,'Ana Pérez')
 
-    def test_migracion_identidad_conserva_texto_historico_sin_inferir_apellidos(self):
-        from importlib import import_module
-        from types import SimpleNamespace
-        s=self.crear()
-        texto='María José de la Cruz Núñez'
-        persona=Asistentes.objects.create(nombre=texto,telefono='',correo='')
-        a=Asistencias.objects.create(sesion=s,asistente=persona,nombre_registrado=texto,rut_registrado='',correo_registrado='',telefono_registrado='',estado='PENDIENTE_FIRMA',campos_participante_json='{"nombre":"original"}')
-        usuario=Usuarios.objects.create(nombre=texto,correo='historica@example.com',password_hash='no-utilizable',rol='ANFITRION',activo=0)
-        firma_original=bytes(s.programacion.firma_anfitrion)
-        migracion=import_module('asistencia.migrations.0009_identidad_estructurada')
-        for _ in range(2):migracion.ampliar_identidad(None,SimpleNamespace(connection=connection,quote_name=connection.ops.quote_name))
-        for obj,clave in [(usuario,'nombres'),(persona,'nombres'),(a,'nombres_registrados')]:
-            obj.refresh_from_db();self.assertEqual(getattr(obj,clave),texto)
-        self.assertEqual(usuario.apellido_paterno,'');self.assertEqual(a.apellido_materno_registrado,'')
-        self.assertEqual(a.campos_participante_json,'{"nombre":"original"}')
-        s.programacion.refresh_from_db();self.assertEqual(bytes(s.programacion.firma_anfitrion),firma_original)
-
-
     def test_acta_general_pdf_opcional_y_permisos(self):
         from .acta_general import datos_acta_general
         s=self.crear('Acta de reunión');r,_=self.registrar(s);self.firmar(r.json()['asistencia_id'])
@@ -1134,3 +1116,16 @@ class SistemaTests(TransactionTestCase):
         with Image.open(io.BytesIO(original)) as a, Image.open(io.BytesIO(recortada)) as b:
             self.assertLess(b.width,a.width);self.assertLess(b.height,a.height)
         self.assertEqual(original,base64.b64decode(self.png.split(',')[1]))
+
+    def test_baja_logica_permite_nueva_subsesion_sin_reutilizar_orden(self):
+        from .models import SubSesion
+        sesion=self.crear('Registro de asistencia')
+        primera=self.crear_sub_entrega(sesion)
+        anterior=SubSesion.objects.get(pk=primera)
+        r=self.h.delete(f'/api/sesiones/{sesion.pk}/subsesiones/{primera}/')
+        self.assertEqual(r.status_code,200)
+        self.assertFalse(SubSesion.objects.filter(pk=primera).exists())
+        self.assertFalse(SubSesion.todos.get(pk=primera).activo)
+        segunda=self.crear_sub_entrega(sesion)
+        self.assertGreater(SubSesion.objects.get(pk=segunda).orden,anterior.orden)
+        self.assertEqual(SubSesion.todos.filter(sesion=sesion).count(),2)

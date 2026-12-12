@@ -1,4 +1,4 @@
-Django==6.1.2
+Django==5.2.20
 Pillow==13.0.0
 openpyxl==3.1.5
 qrcode==8.2
@@ -7,3 +7,5 @@ reportlab==4.4.10
 
 dj-database-url==3.1.0
 psycopg[binary]==3.2.13
+
+PyMySQL[rsa]==1.2.4
